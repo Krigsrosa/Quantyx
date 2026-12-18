@@ -127,6 +127,7 @@ def test_main_window_continuous_color_has_no_series_rows(qapp, main_window):
     # switching the mode in the panel re-renders (not just restyles)
     w.combo_color.setCurrentText("z")
     w.update_plot()
-    w.props_panel.combo_color_mode.setCurrentText("categorical")
+    from utils.i18n import set_combo_by_value
+    set_combo_by_value(w.props_panel.combo_color_mode, "categorical")
     w._props_timer.stop(); w._flush_properties()
     assert w.plot_scatter._colorbar is None and len(w.props_panel.cat_color_pickers) == 300

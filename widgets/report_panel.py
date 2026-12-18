@@ -6,6 +6,7 @@ from PyQt6.QtGui import QIcon
 from PyQt6.QtCore import Qt, QSize
 from pptx import Presentation
 from pptx.util import Inches
+from utils.i18n import tr
 
 class ReportPanel(QWidget):
     def __init__(self, parent=None):
@@ -18,7 +19,7 @@ class ReportPanel(QWidget):
             
         self.images = []
         
-        self.label = QLabel("Saved Plots for Presentation:")
+        self.label = QLabel(tr("report.saved"))
         self.layout.addWidget(self.label)
         
         self.list_widget = QListWidget()
@@ -28,23 +29,32 @@ class ReportPanel(QWidget):
         self.list_widget.setSpacing(10)
         self.layout.addWidget(self.list_widget)
         
-        self.btn_clear = QPushButton("Clear Gallery")
+        self.btn_clear = QPushButton(tr("report.clear"))
         self.btn_clear.clicked.connect(self.clear_gallery)
         self.layout.addWidget(self.btn_clear)
         
         from PyQt6.QtWidgets import QHBoxLayout, QComboBox
         tpl_layout = QHBoxLayout()
-        tpl_layout.addWidget(QLabel("Select Template:"))
+        self.lbl_select_tpl = QLabel(tr("report.select_tpl"))
+        tpl_layout.addWidget(self.lbl_select_tpl)
         self.combo_template = QComboBox()
         tpl_layout.addWidget(self.combo_template)
         self.layout.addLayout(tpl_layout)
         
-        self.btn_generate = QPushButton("Generate PowerPoint (PPTX)")
+        self.btn_generate = QPushButton(tr("report.generate"))
         self.btn_generate.setStyleSheet("background-color: #217346; color: white; font-weight: bold; padding: 10px;")
         self.btn_generate.clicked.connect(self.generate_pptx)
         self.layout.addWidget(self.btn_generate)
         
         self.load_templates()
+
+    def retranslate_ui(self):
+        self.label.setText(tr("report.saved"))
+        self.btn_clear.setText(tr("report.clear"))
+        self.lbl_select_tpl.setText(tr("report.select_tpl"))
+        self.btn_generate.setText(tr("report.generate"))
+        for i in range(self.list_widget.count()):
+            self.list_widget.item(i).setText(tr("report.plot_n", n=i + 1))
         
     def load_templates(self):
         from utils.config import get_templates_dir
@@ -59,7 +69,7 @@ class ReportPanel(QWidget):
         item = QListWidgetItem()
         icon = QIcon(file_path)
         item.setIcon(icon)
-        item.setText(f"Plot {len(self.images)}")
+        item.setText(tr("report.plot_n", n=len(self.images)))
         self.list_widget.addItem(item)
         
     def clear_gallery(self):
@@ -75,19 +85,19 @@ class ReportPanel(QWidget):
         
     def generate_pptx(self):
         if not self.images:
-            QMessageBox.warning(self, "Warning", "No images to add to the presentation!")
+            QMessageBox.warning(self, tr("common.warning"), tr("report.no_images"))
             return
             
         template_path = self.combo_template.currentData()
         if not template_path:
-            QMessageBox.warning(self, "Warning", "Please select a template from the dropdown.")
+            QMessageBox.warning(self, tr("common.warning"), tr("report.no_tpl"))
             return
         
         if not os.path.exists(template_path):
-            QMessageBox.critical(self, "Error", f"Template '{template_path}' not found.")
+            QMessageBox.critical(self, tr("common.error"), tr("report.tpl_not_found", path=template_path))
             return
             
-        save_path, _ = QFileDialog.getSaveFileName(self, "Save Presentation", "Analysis_Report.pptx", "PowerPoint (*.pptx)")
+        save_path, _ = QFileDialog.getSaveFileName(self, tr("report.save_title"), "Analysis_Report.pptx", "PowerPoint (*.pptx)")
         if not save_path:
             return
             
@@ -126,7 +136,7 @@ class ReportPanel(QWidget):
                     pic.top = int((slide_height - pic.height) / 2)
                     
             prs.save(save_path)
-            QMessageBox.information(self, "Success", f"Presentation successfully saved to:\n{save_path}")
+            QMessageBox.information(self, tr("common.success"), tr("report.saved_ok", path=save_path))
             
         except Exception as e:
-            QMessageBox.critical(self, "Error generating PPTX", str(e))
+            QMessageBox.critical(self, tr("report.pptx_err"), str(e))

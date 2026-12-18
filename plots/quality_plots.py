@@ -11,6 +11,7 @@ from scipy import stats
 from plots.base_plot import BasePlotWidget
 from plots.plot_utils import FormattedAxisItem, configure_plot, fg_color, add_limit_lines
 from plots.stats_overlays import imr_stats, normal_probability_stats
+from utils.i18n import tr
 
 _PROB_TICKS_PCT = (0.1, 1, 5, 10, 20, 30, 50, 70, 80, 90, 95, 99, 99.9)
 
@@ -86,7 +87,7 @@ class ControlChartWidget(BasePlotWidget):
         base_col = pg.mkColor(props.get("color_base", "#1f77b4"))
 
         # --- I Chart
-        self.auto.update(title=f"I-MR Control Chart of {y_col}", x="Observation", y="Individual Value")
+        self.auto.update(title=tr("plot.imr_title", col=y_col), x=tr("plot.imr_obs"), y=tr("plot.imr_ind"))
         self.plot_widget.plot(idx_i, vals, pen=pg.mkPen(base_col, width=1.8),
                               symbol="o", symbolSize=5, symbolBrush=pg.mkBrush(base_col), symbolPen=pg.mkPen(base_col))
         if len(res["i_ooc"]) > 0:
@@ -101,9 +102,9 @@ class ControlChartWidget(BasePlotWidget):
         add_limit_lines(self.plot_widget, props, "horizontal")
 
         # --- MR Chart
-        self.mr_plot_widget.setTitle("Moving Range (MR)", color=fg_color().name())
-        self.mr_plot_widget.setLabel("bottom", "Observation")
-        self.mr_plot_widget.setLabel("left", "Moving Range")
+        self.mr_plot_widget.setTitle(tr("plot.imr_mr_title"), color=fg_color().name())
+        self.mr_plot_widget.setLabel("bottom", tr("plot.imr_obs"))
+        self.mr_plot_widget.setLabel("left", tr("plot.imr_mr"))
         self.mr_plot_widget.plot(idx_mr, mr, pen=pg.mkPen(base_col, width=1.8),
                                  symbol="o", symbolSize=5, symbolBrush=pg.mkBrush(base_col), symbolPen=pg.mkPen(base_col))
         if len(res["mr_ooc"]) > 0:
@@ -147,7 +148,7 @@ class ProbabilityPlotWidget(BasePlotWidget):
         if res is None:
             return
 
-        self.auto.update(title=f"Probability Plot of {y_col} (Normal - 95% CI)", x=y_col, y="Percent")
+        self.auto.update(title=tr("plot.prob_title", col=y_col), x=y_col, y=tr("plot.prob_y"))
         base_col = pg.mkColor(props.get("color_base", "#1f77b4"))
         fg = fg_color()
 

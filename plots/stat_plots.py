@@ -5,6 +5,7 @@ import pandas as pd
 import numpy as np
 
 from plots.base_plot import BasePlotWidget
+from utils.i18n import tr
 from plots.style.series import get_series, series_label, ordered, with_alpha, marker_symbol, qt_line_style
 from plots.plot_utils import (TAB10_COLORS, get_color, get_cat_color, fg_color, configure_plot,
                               FormattedAxisItem, add_limit_lines, box_stats)
@@ -99,8 +100,13 @@ class HistogramWidget(BasePlotWidget):
         bar_edge = opts.get("bar_edge", True)
         edge_pen = pg.mkPen(fg_color(), width=1) if bar_edge else pg.mkPen(None)
 
-        y_labels = {"count": "Count", "percent": "Percent (%)", "density": "Density", "cumulative": "Cumulative (%)"}
-        self.auto.update(title=f'Histogram of {x_col}', x=x_col, y=y_labels.get(norm, 'Count'))
+        y_labels = {
+            "count": tr("plot.count"),
+            "percent": tr("plot.percent"),
+            "density": tr("plot.density"),
+            "cumulative": tr("plot.cumulative"),
+        }
+        self.auto.update(title=tr("plot.hist_title", col=x_col), x=x_col, y=y_labels.get(norm, tr("plot.count")))
         
         hue_val = hue_col if hue_col and hue_col != "None" else None
 
@@ -535,7 +541,7 @@ class BoxPlotWidget(BasePlotWidget):
 
         valid_df = valid_df.loc[:, ~valid_df.columns.duplicated()].copy()
 
-        self.auto.update(title=f"Box Plot: {y_col}")
+        self.auto.update(title=tr("plot.box_title", col=y_col))
 
         use_xtable = bool(show_xtable and x_groups)
         cat_label = '' if use_xtable else (x_val if x_val else '')
@@ -746,13 +752,13 @@ class BarPlotWidget(BasePlotWidget):
         valid_df = df[cols].dropna()
         if valid_df.empty: return
 
-        val_label = f"{agg}({y_val})" if (y_val and agg != "mean") else (y_val if y_val else 'Count')
+        val_label = f"{agg}({y_val})" if (y_val and agg != "mean") else (y_val if y_val else tr("plot.count"))
         if hue_val and bar_mode == "stacked_100":
-            val_label = "Percent (%)"
+            val_label = tr("plot.percent")
         if horizontal:
-            self.auto.update(title='Bar Plot', x=val_label, y=x_col)
+            self.auto.update(title=tr("plot.bar_title"), x=val_label, y=x_col)
         else:
-            self.auto.update(title='Bar Plot', x=x_col, y=val_label)
+            self.auto.update(title=tr("plot.bar_title"), x=x_col, y=val_label)
 
         if hue_val:
             self.plot_widget.addLegend()
@@ -1025,7 +1031,7 @@ class LinePlotWidget(BasePlotWidget):
                     t.setPos(float(xs[idx_e]), float(ys[idx_e]))
                     self.plot_widget.addItem(t)
 
-        self.auto.update(title=f"Line Plot: {y_col} over {x_col}", x=x_col, y=y_col)
+        self.auto.update(title=tr("plot.line_title", y=y_col, x=x_col), x=x_col, y=y_col)
         
         y2_col = props.get('y2_col')
         has_y2 = bool(y2_col and y2_col != "None" and y2_col in df.columns)

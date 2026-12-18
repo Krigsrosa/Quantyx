@@ -1016,21 +1016,44 @@ TOPICS = [
     }
 ]
 
-def get_all_topics():
+def _topics_for_lang(lang=None):
+    if lang is None:
+        try:
+            from utils.i18n import LanguageManager
+            lang = LanguageManager.current_language()
+        except Exception:
+            lang = "en"
+    if lang == "pt_BR":
+        try:
+            from ui.help_content_pt_BR import TOPICS as PT_TOPICS
+            return PT_TOPICS
+        except Exception:
+            return TOPICS
+    if lang == "es":
+        try:
+            from ui.help_content_es import TOPICS as ES_TOPICS
+            return ES_TOPICS
+        except Exception:
+            return TOPICS
     return TOPICS
 
-def get_topic_by_id(topic_id):
-    for t in TOPICS:
+
+def get_all_topics(lang=None):
+    return _topics_for_lang(lang)
+
+def get_topic_by_id(topic_id, lang=None):
+    for t in _topics_for_lang(lang):
         if t["id"] == topic_id:
             return t
     return None
 
-def search_topics(query):
+def search_topics(query, lang=None):
+    topics = _topics_for_lang(lang)
     if not query:
-        return TOPICS
+        return topics
     q = query.lower().strip()
     results = []
-    for t in TOPICS:
+    for t in topics:
         score = 0
         if q in t["title"].lower():
             score += 10

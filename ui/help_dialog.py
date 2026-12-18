@@ -15,11 +15,12 @@ from ui.help_content import get_all_topics, get_topic_by_id, search_topics
 from ui.doc_exporter import build_full_html_document, export_to_pdf, export_to_docx
 from utils.version import __version__
 from utils.theme_manager import ThemeManager
+from utils.i18n import tr, LanguageManager
 
 class HelpDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(f"Quantyx - User Guide & Technical Documentation (v{__version__})")
+        self.setWindowTitle(tr("help.win_title", ver=__version__))
         self.resize(1150, 780)
         self.setMinimumSize(850, 600)
         
@@ -48,32 +49,32 @@ class HelpDialog(QDialog):
         # Guide Title
         title_box = QVBoxLayout()
         title_box.setSpacing(1)
-        lbl_title = QLabel("📘 Quantyx Documentation Center")
-        lbl_title.setStyleSheet("font-size: 17px; font-weight: bold; color: #3498db;")
-        lbl_subtitle = QLabel(f"Comprehensive User Guide & Technical Reference • v{__version__}")
-        lbl_subtitle.setStyleSheet("font-size: 11px; color: gray;")
-        title_box.addWidget(lbl_title)
-        title_box.addWidget(lbl_subtitle)
+        self.lbl_title = QLabel(tr("help.header"))
+        self.lbl_title.setStyleSheet("font-size: 17px; font-weight: bold; color: #3498db;")
+        self.lbl_subtitle = QLabel(tr("help.subtitle", ver=__version__))
+        self.lbl_subtitle.setStyleSheet("font-size: 11px; color: gray;")
+        title_box.addWidget(self.lbl_title)
+        title_box.addWidget(self.lbl_subtitle)
         top_bar.addLayout(title_box)
         
         top_bar.addStretch()
         
         # Real-time search field
         self.edit_search = QLineEdit()
-        self.edit_search.setPlaceholderText("🔍 Search guide (Ctrl+F)... e.g. Isolation Forest, Multi-Output, PCA")
+        self.edit_search.setPlaceholderText(tr("help.search_placeholder"))
         self.edit_search.setMinimumWidth(340)
         self.edit_search.setClearButtonEnabled(True)
         self.edit_search.textChanged.connect(self.on_search_text_changed)
         top_bar.addWidget(self.edit_search)
         
         # Export Buttons
-        self.btn_export_pdf = QPushButton("📄 Export PDF")
+        self.btn_export_pdf = QPushButton(tr("help.export_pdf"))
         self.btn_export_pdf.setToolTip("Export the complete formatted manual as a high-resolution PDF document.")
         self.btn_export_pdf.setStyleSheet("font-weight: bold; padding: 6px 12px; background-color: #2980b9; color: white; border-radius: 4px;")
         self.btn_export_pdf.clicked.connect(lambda: export_to_pdf(self))
         top_bar.addWidget(self.btn_export_pdf)
         
-        self.btn_export_docx = QPushButton("📝 Export Word")
+        self.btn_export_docx = QPushButton(tr("help.export_docx"))
         self.btn_export_docx.setToolTip("Export the complete manual as a structured Microsoft Word (.docx) document.")
         self.btn_export_docx.setStyleSheet("font-weight: bold; padding: 6px 12px; background-color: #27ae60; color: white; border-radius: 4px;")
         self.btn_export_docx.clicked.connect(lambda: export_to_docx(self))
@@ -96,7 +97,7 @@ class HelpDialog(QDialog):
         left_layout.setContentsMargins(0, 0, 0, 0)
         left_layout.setSpacing(6)
         
-        self.lbl_topics_count = QLabel(f"Documentation Topics ({len(self.all_topics)})")
+        self.lbl_topics_count = QLabel(tr("help.topics_count", n=len(self.all_topics)))
         self.lbl_topics_count.setStyleSheet("font-weight: bold; font-size: 12px; color: #7f8c8d;")
         left_layout.addWidget(self.lbl_topics_count)
         
@@ -106,7 +107,7 @@ class HelpDialog(QDialog):
         left_layout.addWidget(self.topic_list)
         
         # Button to switch between single topic and full manual
-        self.btn_full_manual = QPushButton("📖 View Full Manual")
+        self.btn_full_manual = QPushButton(tr("help.full_manual"))
         self.btn_full_manual.setToolTip("Display all 25 sections in a continuous scroll view.")
         self.btn_full_manual.clicked.connect(self.load_full_manual)
         left_layout.addWidget(self.btn_full_manual)
@@ -130,13 +131,13 @@ class HelpDialog(QDialog):
         
         # --- 3. Bottom Bar (Status & Close) ---
         bottom_bar = QHBoxLayout()
-        lbl_hint = QLabel("💡 Tip: Use quick search to locate specific parameters, or click 'Export' to generate an offline manual.")
-        lbl_hint.setStyleSheet("font-size: 11px; color: gray;")
-        bottom_bar.addWidget(lbl_hint)
+        self.lbl_hint = QLabel(tr("help.tip"))
+        self.lbl_hint.setStyleSheet("font-size: 11px; color: gray;")
+        bottom_bar.addWidget(self.lbl_hint)
         
         bottom_bar.addStretch()
         
-        self.btn_close = QPushButton("Close")
+        self.btn_close = QPushButton(tr("common.close"))
         self.btn_close.setFixedWidth(100)
         self.btn_close.clicked.connect(self.accept)
         bottom_bar.addWidget(self.btn_close)
@@ -205,7 +206,7 @@ class HelpDialog(QDialog):
         self.topic_list.clear()
         
         topics_to_show = filtered_topics if filtered_topics is not None else self.all_topics
-        self.lbl_topics_count.setText(f"Documentation Topics ({len(topics_to_show)})")
+        self.lbl_topics_count.setText(tr("help.topics_count", n=len(topics_to_show)))
         
         for topic in topics_to_show:
             item = QListWidgetItem(topic["title"])

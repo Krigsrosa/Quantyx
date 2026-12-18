@@ -7,6 +7,7 @@ import numpy as np
 import pyqtgraph as pg
 from PyQt6.QtCore import QObject, Qt, pyqtSignal
 from PyQt6.QtGui import QAction
+from utils.i18n import tr, LanguageManager
 
 from plots.plot_utils import fg_color
 
@@ -193,18 +194,30 @@ class PlotInteractivity(QObject):
         if menu is None:
             return
         menu.addSeparator()
-        act_reset = QAction("Reset View", menu)
-        act_reset.triggered.connect(self.pw.autoRange)
-        menu.addAction(act_reset)
+        self._act_reset = QAction(tr("ctx.reset_view"), menu)
+        self._act_reset.triggered.connect(self.pw.autoRange)
+        menu.addAction(self._act_reset)
 
-        act_cross = QAction("Toggle Crosshair", menu)
-        act_cross.triggered.connect(lambda: self.set_crosshair(not self.crosshair_enabled))
-        menu.addAction(act_cross)
+        self._act_cross = QAction(tr("ctx.toggle_crosshair"), menu)
+        self._act_cross.triggered.connect(lambda: self.set_crosshair(not self.crosshair_enabled))
+        menu.addAction(self._act_cross)
 
-        for title, sec in (("Format Title / Figure...", "text"),
-                           ("Format X Axis...", "x_axis"),
-                           ("Format Y Axis...", "y_axis"),
-                           ("Format Plot Options...", "options")):
-            act = QAction(title, menu)
+        self._ctx_format_actions = []
+        for key, sec in (("ctx.fmt_title", "text"),
+                         ("ctx.fmt_x", "x_axis"),
+                         ("ctx.fmt_y", "y_axis"),
+                         ("ctx.fmt_opts", "options")):
+            act = QAction(tr(key), menu)
             act.triggered.connect(lambda _checked=False, s=sec: self.element_activated.emit(s))
             menu.addAction(act)
+            self._ctx_format_actions.append((act, key))
+        LanguageManager.signals().language_changed.connect(self._retranslate_context_menu)
+
+    def _retranslate_context_menu(self, _lang: str = ""):
+        try:
+            self._act_reset.setText(tr("ctx.reset_view"))
+            self._act_cross.setText(tr("ctx.toggle_crosshair"))
+            for act, key in self._ctx_format_actions:
+                act.setText(tr(key))
+        except RuntimeError:
+            pass

@@ -1,6 +1,7 @@
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QTextBrowser
 import pandas as pd
 import numpy as np
+from utils.i18n import tr
 
 class DescriptiveStatsWidget(QWidget):
     def __init__(self, parent=None):
@@ -13,31 +14,31 @@ class DescriptiveStatsWidget(QWidget):
         
     def plot_data(self, df, col):
         if not col or col == "None" or col not in df.columns:
-            self.browser.setHtml("<h3 style='color:gray; font-family:sans-serif;'>Select a variable in 'X Axis' to see its statistics.</h3>")
+            self.browser.setHtml(f"<h3 style='color:gray; font-family:sans-serif;'>{tr('plot.stats_select')}</h3>")
             return
             
         data = df[col]
         
         # Build HTML
         html = f"<div style='font-family:sans-serif; padding:10px;'>"
-        html += f"<h2>Descriptive Statistics for: <span style='color:#2980b9;'>{col}</span></h2>"
+        html += f"<h2>{tr('stats.heading')} <span style='color:#2980b9;'>{col}</span></h2>"
         html += "<table border='1' cellspacing='0' cellpadding='8' style='border-collapse: collapse; width:100%; max-width:500px;'>"
         
         if pd.api.types.is_numeric_dtype(data):
             stats = {
-                "Count (Non-Null)": data.count(),
-                "Missing (Nulls)": data.isna().sum(),
-                "Mean": data.mean(),
-                "Median": data.median(),
-                "Std Deviation": data.std(),
-                "Variance": data.var(),
-                "Min": data.min(),
-                "25% (Q1)": data.quantile(0.25),
-                "50% (Q2)": data.median(),
-                "75% (Q3)": data.quantile(0.75),
-                "Max": data.max(),
-                "Skewness": data.skew(),
-                "Kurtosis": data.kurtosis()
+                tr("stats.count"): data.count(),
+                tr("stats.missing"): data.isna().sum(),
+                tr("stats.mean"): data.mean(),
+                tr("stats.median"): data.median(),
+                tr("stats.std"): data.std(),
+                tr("stats.var"): data.var(),
+                tr("stats.min"): data.min(),
+                tr("stats.q1"): data.quantile(0.25),
+                tr("stats.q2"): data.median(),
+                tr("stats.q3"): data.quantile(0.75),
+                tr("stats.max"): data.max(),
+                tr("stats.skew"): data.skew(),
+                tr("stats.kurt"): data.kurtosis()
             }
             
             for k, v in stats.items():
@@ -49,19 +50,19 @@ class DescriptiveStatsWidget(QWidget):
                 
         else:
             stats = {
-                "Count (Non-Null)": data.count(),
-                "Missing (Nulls)": data.isna().sum(),
-                "Unique Values": data.nunique(),
-                "Top (Most Frequent)": data.mode().iloc[0] if not data.mode().empty else "N/A",
-                "Freq (Top Value)": data.value_counts().iloc[0] if not data.value_counts().empty else "N/A"
+                tr("stats.count"): data.count(),
+                tr("stats.missing"): data.isna().sum(),
+                tr("stats.unique"): data.nunique(),
+                tr("stats.top"): data.mode().iloc[0] if not data.mode().empty else "N/A",
+                tr("stats.freq"): data.value_counts().iloc[0] if not data.value_counts().empty else "N/A"
             }
             
             for k, v in stats.items():
                 html += f"<tr><td><b>{k}</b></td><td>{v}</td></tr>"
                 
-            html += "</table><br/><h3>Top 10 Values Frequency</h3>"
+            html += f"</table><br/><h3>{tr('stats.top10')}</h3>"
             html += "<table border='1' cellspacing='0' cellpadding='8' style='border-collapse: collapse; width:100%; max-width:500px;'>"
-            html += "<tr><th>Value</th><th>Count</th></tr>"
+            html += f"<tr><th>{tr('stats.value')}</th><th>{tr('stats.col_count')}</th></tr>"
             val_counts = data.value_counts().head(10)
             for val, count in val_counts.items():
                 html += f"<tr><td>{val}</td><td>{count}</td></tr>"

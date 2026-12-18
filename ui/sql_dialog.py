@@ -3,6 +3,7 @@ from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdi
                              QTextEdit, QPushButton, QCheckBox, QMessageBox, QProgressBar)
 from PyQt6.QtCore import Qt, QSettings, QThread, pyqtSignal
 from databricks import sql
+from utils.i18n import tr
 
 class SQLWorker(QThread):
     finished = pyqtSignal(object) # sends df or None
@@ -44,7 +45,7 @@ class SQLDialog(QDialog):
     
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Import Data from Databricks SQL")
+        self.setWindowTitle(tr("sql.title"))
         self.resize(600, 500)
         self.settings = QSettings("Quantyx", "SQLCredentials")
         
@@ -55,46 +56,46 @@ class SQLDialog(QDialog):
         layout = QVBoxLayout(self)
         
         # Server Hostname
-        layout.addWidget(QLabel("Server Hostname:"))
+        layout.addWidget(QLabel(tr("sql.host")))
         self.edit_host = QLineEdit()
         layout.addWidget(self.edit_host)
         
         # HTTP Path
-        layout.addWidget(QLabel("HTTP Path:"))
+        layout.addWidget(QLabel(tr("sql.path")))
         self.edit_path = QLineEdit()
         layout.addWidget(self.edit_path)
         
         # Access Token
-        layout.addWidget(QLabel("Access Token:"))
+        layout.addWidget(QLabel(tr("sql.token")))
         self.edit_token = QLineEdit()
         self.edit_token.setEchoMode(QLineEdit.EchoMode.Password)
         layout.addWidget(self.edit_token)
         
         # Save credentials
-        self.chk_save = QCheckBox("Save Credentials")
+        self.chk_save = QCheckBox(tr("sql.save_creds"))
         layout.addWidget(self.chk_save)
         
         # Saved Queries section
         query_layout = QHBoxLayout()
-        query_layout.addWidget(QLabel("Saved Queries:"))
+        query_layout.addWidget(QLabel(tr("sql.saved_queries")))
         
         from PyQt6.QtWidgets import QComboBox, QInputDialog
         self.combo_queries = QComboBox()
         self.combo_queries.currentIndexChanged.connect(self.on_query_selected)
         query_layout.addWidget(self.combo_queries)
         
-        self.btn_save_query = QPushButton("Save Query As...")
+        self.btn_save_query = QPushButton(tr("sql.save_as"))
         self.btn_save_query.clicked.connect(self.save_current_query)
         query_layout.addWidget(self.btn_save_query)
         
-        self.btn_delete_query = QPushButton("Delete")
+        self.btn_delete_query = QPushButton(tr("sql.delete"))
         self.btn_delete_query.clicked.connect(self.delete_current_query)
         query_layout.addWidget(self.btn_delete_query)
         
         layout.addLayout(query_layout)
         
         # Query
-        layout.addWidget(QLabel("SQL Query:"))
+        layout.addWidget(QLabel(tr("sql.query")))
         self.edit_query = QTextEdit()
         layout.addWidget(self.edit_query)
         
@@ -106,9 +107,9 @@ class SQLDialog(QDialog):
         
         # Buttons
         btn_layout = QHBoxLayout()
-        self.btn_run = QPushButton("Run Query")
+        self.btn_run = QPushButton(tr("sql.run"))
         self.btn_run.clicked.connect(self.run_query)
-        self.btn_cancel = QPushButton("Cancel")
+        self.btn_cancel = QPushButton(tr("common.cancel"))
         self.btn_cancel.clicked.connect(self.reject)
         
         btn_layout.addStretch()
@@ -130,7 +131,7 @@ class SQLDialog(QDialog):
     def load_queries(self):
         self.combo_queries.blockSignals(True)
         self.combo_queries.clear()
-        self.combo_queries.addItem("-- Select a Query --")
+        self.combo_queries.addItem(tr("sql.select_query"))
         
         self.settings.beginGroup("queries")
         for key in self.settings.childKeys():
@@ -147,11 +148,11 @@ class SQLDialog(QDialog):
     def save_current_query(self):
         query_text = self.edit_query.toPlainText().strip()
         if not query_text:
-            QMessageBox.warning(self, "Warning", "Cannot save an empty query.")
+            QMessageBox.warning(self, tr("common.warning"), tr("sql.empty_query"))
             return
             
         from PyQt6.QtWidgets import QInputDialog
-        name, ok = QInputDialog.getText(self, "Save Query", "Enter a name for this query:")
+        name, ok = QInputDialog.getText(self, tr("sql.save_title"), tr("sql.save_prompt"))
         if ok and name.strip():
             name = name.strip()
             self.settings.beginGroup("queries")
@@ -169,7 +170,7 @@ class SQLDialog(QDialog):
         idx = self.combo_queries.currentIndex()
         if idx > 0:
             name = self.combo_queries.itemText(idx)
-            reply = QMessageBox.question(self, "Delete Query", f"Are you sure you want to delete '{name}'?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            reply = QMessageBox.question(self, tr("sql.del_title"), tr("sql.del_confirm", name=name), QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
             if reply == QMessageBox.StandardButton.Yes:
                 self.settings.beginGroup("queries")
                 self.settings.remove(name)
@@ -184,7 +185,7 @@ class SQLDialog(QDialog):
         query = self.edit_query.toPlainText().strip()
         
         if not all([host, path, token, query]):
-            QMessageBox.warning(self, "Warning", "Please fill in all fields.")
+            QMessageBox.warning(self, tr("common.warning"), tr("sql.fill_all"))
             return
             
         if self.chk_save.isChecked():
@@ -215,4 +216,4 @@ class SQLDialog(QDialog):
     def on_query_error(self, err_msg):
         self.progress.hide()
         self.btn_run.setEnabled(True)
-        QMessageBox.critical(self, "Query Error", f"An error occurred while executing the query:\n{err_msg}")
+        QMessageBox.critical(self, tr("sql.err_title"), tr("sql.err_body", err=err_msg))

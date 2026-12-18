@@ -215,18 +215,20 @@ def capability_stats(values, lsl=None, usl=None, target=None) -> dict | None:
 
 def capability_summary_text(cap: dict) -> str:
     """Compact multi-line summary suitable for a plot overlay box."""
-    lines = ["Capability"]
+    from utils.i18n import tr
+    lines = [tr("plot.cap_title")]
     for label, key in (("Cp", "cp"), ("Cpk", "cpk"), ("Pp", "pp"), ("Ppk", "ppk"), ("Cpm", "cpm")):
         v = cap.get(key)
         if v is not None:
             lines.append(f"{label}: {v:.2f}")
-    lines.append(f"In spec: {cap['pct_in_spec']:.2f}%")
+    lines.append(f"{tr('plot.cap_in_spec')}: {cap['pct_in_spec']:.2f}%")
     lines.append(f"PPM (exp): {cap['ppm_exp']:.0f}")
     return "\n".join(lines)
 
 
 def capability_html_table(cap: dict) -> str:
     """HTML table appended to the Histogram stats side panel."""
+    from utils.i18n import tr
     rows = []
     for label, key, fmt in (
         ("LSL", "lsl", "{:.4g}"),
@@ -239,14 +241,14 @@ def capability_html_table(cap: dict) -> str:
         ("Pp", "pp", "{:.3f}"),
         ("Ppk", "ppk", "{:.3f}"),
         ("Cpm", "cpm", "{:.3f}"),
-        ("In Spec (%)", "pct_in_spec", "{:.2f}%"),
+        (f"{tr('plot.cap_in_spec')} (%)", "pct_in_spec", "{:.2f}%"),
         ("PPM Observed", "ppm_obs", "{:.0f}"),
         ("PPM Expected", "ppm_exp", "{:.0f}"),
     ):
         v = cap.get(key)
         if v is not None:
             rows.append(f"<tr><td><b>{label}</b></td><td>{fmt.format(v)}</td></tr>")
-    return ("<br/><h3>Process Capability (Minitab)</h3>"
+    return (f"<br/><h3>{tr('plot.cap_html_title')}</h3>"
             "<table border='1' cellspacing='0' cellpadding='6' style='border-collapse: collapse; width:100%;'>"
             + "".join(rows) + "</table>")
 

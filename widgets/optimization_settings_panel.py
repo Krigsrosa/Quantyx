@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import pyqtSignal
 from analysis.optimization import OPTIMIZER_REGISTRY, ParameterSpec
+from utils.i18n import tr, combo_value, populate_translated_combo
 
 
 class OptimizationSettingsPanel(QWidget):
@@ -40,7 +41,7 @@ class OptimizationSettingsPanel(QWidget):
 
     def _setup_ui(self):
         # Return Button (same pattern as MLSettingsPanel)
-        self.btn_return = QPushButton("⬅ Return to Data Exploration")
+        self.btn_return = QPushButton(tr("ml.return"))
         self.btn_return.setToolTip("Returns to the primary data exploration and plotting view.")
         self.btn_return.setStyleSheet("background-color: #2c3e50; color: white; font-weight: bold;")
         self.btn_return.clicked.connect(self.return_requested.emit)
@@ -48,24 +49,29 @@ class OptimizationSettingsPanel(QWidget):
         self.layout.addSpacing(8)
 
         # 1. Algorithm Selection
-        group_algo = QGroupBox("Optimization Algorithm")
-        form_algo = QFormLayout(group_algo)
+        self.group_algo = QGroupBox(tr("opt.group_algo"))
+        form_algo = QFormLayout(self.group_algo)
 
         self.combo_algorithm = QComboBox()
         self.combo_algorithm.addItems(list(OPTIMIZER_REGISTRY.keys()))
         self.combo_algorithm.setToolTip("Select the metaheuristic optimization algorithm (GA or PSO).")
         self.combo_algorithm.currentTextChanged.connect(self._on_algorithm_changed)
-        form_algo.addRow("Algorithm:", self.combo_algorithm)
+        self.lbl_algo = QLabel(tr("opt.algo"))
+        form_algo.addRow(self.lbl_algo, self.combo_algorithm)
 
         self.combo_objective = QComboBox()
-        self.combo_objective.addItems(["Minimize", "Maximize"])
+        populate_translated_combo(self.combo_objective, [
+            ("Minimize", "opt.obj.Minimize"),
+            ("Maximize", "opt.obj.Maximize"),
+        ])
         self.combo_objective.setToolTip("Optimization direction: Minimize or Maximize the fitness function.")
-        form_algo.addRow("Objective:", self.combo_objective)
+        self.lbl_objective = QLabel(tr("opt.objective"))
+        form_algo.addRow(self.lbl_objective, self.combo_objective)
 
-        self.layout.addWidget(group_algo)
+        self.layout.addWidget(self.group_algo)
 
         # 2. Dynamic Algorithm Parameters
-        self.group_params = QGroupBox("Algorithm Parameters")
+        self.group_params = QGroupBox(tr("opt.group_params"))
         self.params_layout = QVBoxLayout(self.group_params)
         self.params_layout.setContentsMargins(8, 8, 8, 8)
 
@@ -86,14 +92,15 @@ class OptimizationSettingsPanel(QWidget):
         self.layout.addWidget(self.group_params)
 
         # 3. Search Space Configuration
-        group_space = QGroupBox("Search Space (Decision Variables)")
-        form_space = QFormLayout(group_space)
+        self.group_space = QGroupBox(tr("opt.group_space"))
+        form_space = QFormLayout(self.group_space)
 
         self.spin_n_vars = QSpinBox()
         self.spin_n_vars.setRange(1, 1000)
         self.spin_n_vars.setValue(2)
         self.spin_n_vars.setToolTip("Number of decision variables (dimension of vector x passed to fitness function).")
-        form_space.addRow("Variables (N):", self.spin_n_vars)
+        self.lbl_n_vars = QLabel(tr("opt.n_vars"))
+        form_space.addRow(self.lbl_n_vars, self.spin_n_vars)
 
         self.edit_lower_bound = QLineEdit("-10.0")
         self.edit_lower_bound.setPlaceholderText("e.g. -10.0 or -10, -5")
@@ -101,7 +108,8 @@ class OptimizationSettingsPanel(QWidget):
             "Lower bound(s) for decision variables.\n"
             "Enter a single value for all variables (e.g. -10.0) or comma-separated values per variable."
         )
-        form_space.addRow("Lower Bound(s):", self.edit_lower_bound)
+        self.lbl_lower = QLabel(tr("opt.lower"))
+        form_space.addRow(self.lbl_lower, self.edit_lower_bound)
 
         self.edit_upper_bound = QLineEdit("10.0")
         self.edit_upper_bound.setPlaceholderText("e.g. 10.0 or 10, 5")
@@ -109,22 +117,23 @@ class OptimizationSettingsPanel(QWidget):
             "Upper bound(s) for decision variables.\n"
             "Enter a single value for all variables (e.g. 10.0) or comma-separated values per variable."
         )
-        form_space.addRow("Upper Bound(s):", self.edit_upper_bound)
+        self.lbl_upper = QLabel(tr("opt.upper"))
+        form_space.addRow(self.lbl_upper, self.edit_upper_bound)
 
-        self.layout.addWidget(group_space)
+        self.layout.addWidget(self.group_space)
 
         # 4. Fitness Function (.py import + function dropdown)
-        group_fitness = QGroupBox("Fitness Function")
-        lay_fitness = QVBoxLayout(group_fitness)
+        self.group_fitness = QGroupBox(tr("opt.group_fitness"))
+        lay_fitness = QVBoxLayout(self.group_fitness)
 
-        self.btn_browse_fitness = QPushButton("📂 Select Fitness File (.py)...")
+        self.btn_browse_fitness = QPushButton(tr("opt.browse"))
         self.btn_browse_fitness.setToolTip("Import an external Python (.py) file containing one or more fitness functions.")
         self.btn_browse_fitness.clicked.connect(self._browse_fitness_file)
         lay_fitness.addWidget(self.btn_browse_fitness)
 
         self.edit_fitness_file = QLineEdit()
         self.edit_fitness_file.setReadOnly(True)
-        self.edit_fitness_file.setPlaceholderText("No .py file selected")
+        self.edit_fitness_file.setPlaceholderText(tr("opt.no_file"))
         self.edit_fitness_file.setToolTip("Path to the selected Python fitness function file.")
         lay_fitness.addWidget(self.edit_fitness_file)
 
@@ -134,19 +143,20 @@ class OptimizationSettingsPanel(QWidget):
         self.combo_fitness_func.setEnabled(False)
         self.combo_fitness_func.setToolTip("Select which Python function from the imported .py file will be optimized.")
         self.combo_fitness_func.currentTextChanged.connect(self.fitness_function_changed.emit)
-        func_form.addRow("Function:", self.combo_fitness_func)
+        self.lbl_function = QLabel(tr("opt.function"))
+        func_form.addRow(self.lbl_function, self.combo_fitness_func)
         lay_fitness.addLayout(func_form)
 
-        self.lbl_fitness_info = QLabel("Expected: Python file (.py) defining one or more functions.")
+        self.lbl_fitness_info = QLabel(tr("opt.fitness_info"))
         self.lbl_fitness_info.setWordWrap(True)
         self.lbl_fitness_info.setStyleSheet("color: gray; font-size: 11px;")
         lay_fitness.addWidget(self.lbl_fitness_info)
 
-        self.layout.addWidget(group_fitness)
+        self.layout.addWidget(self.group_fitness)
 
         # 5. Execution Controls
         self.layout.addSpacing(8)
-        self.lbl_status = QLabel("Status: Ready")
+        self.lbl_status = QLabel(tr("opt.status_ready"))
         self.lbl_status.setStyleSheet("font-weight: bold;")
         self.layout.addWidget(self.lbl_status)
 
@@ -157,13 +167,13 @@ class OptimizationSettingsPanel(QWidget):
         self.layout.addWidget(self.progress_bar)
 
         btn_row = QHBoxLayout()
-        self.btn_run = QPushButton("▶ Run Optimization")
+        self.btn_run = QPushButton(tr("opt.run"))
         self.btn_run.setToolTip("Validates inputs and starts the optimization in the background.")
         self.btn_run.setStyleSheet("background-color: #3498db; color: white; font-weight: bold; padding: 6px;")
         self.btn_run.clicked.connect(self.run_requested.emit)
         btn_row.addWidget(self.btn_run)
 
-        self.btn_cancel = QPushButton("⏹ Stop")
+        self.btn_cancel = QPushButton(tr("opt.stop"))
         self.btn_cancel.setToolTip("Interrupts the running optimization at the current iteration/generation.")
         self.btn_cancel.setStyleSheet("background-color: #e74c3c; color: white; font-weight: bold; padding: 6px;")
         self.btn_cancel.setEnabled(False)
@@ -172,7 +182,7 @@ class OptimizationSettingsPanel(QWidget):
 
         self.layout.addLayout(btn_row)
 
-        self.btn_export = QPushButton("Download Results")
+        self.btn_export = QPushButton(tr("opt.export"))
         self.btn_export.setToolTip("Exports optimization summary, best variables, and convergence history to Excel (.xlsx).")
         self.btn_export.clicked.connect(self.export_requested.emit)
         self.layout.addWidget(self.btn_export)
@@ -181,6 +191,30 @@ class OptimizationSettingsPanel(QWidget):
 
         # Initialize visibility for default algorithm
         self._on_algorithm_changed(self.combo_algorithm.currentText())
+
+    def retranslate_ui(self):
+        self.btn_return.setText(tr("ml.return"))
+        self.group_algo.setTitle(tr("opt.group_algo"))
+        self.lbl_algo.setText(tr("opt.algo"))
+        self.lbl_objective.setText(tr("opt.objective"))
+        populate_translated_combo(self.combo_objective, [
+            ("Minimize", "opt.obj.Minimize"),
+            ("Maximize", "opt.obj.Maximize"),
+        ])
+        self.group_params.setTitle(tr("opt.group_params"))
+        self.group_space.setTitle(tr("opt.group_space"))
+        self.lbl_n_vars.setText(tr("opt.n_vars"))
+        self.lbl_lower.setText(tr("opt.lower"))
+        self.lbl_upper.setText(tr("opt.upper"))
+        self.group_fitness.setTitle(tr("opt.group_fitness"))
+        self.btn_browse_fitness.setText(tr("opt.browse"))
+        self.edit_fitness_file.setPlaceholderText(tr("opt.no_file"))
+        self.lbl_function.setText(tr("opt.function"))
+        self.lbl_fitness_info.setText(tr("opt.fitness_info"))
+        self.lbl_status.setText(tr("opt.status_ready"))
+        self.btn_run.setText(tr("opt.run"))
+        self.btn_cancel.setText(tr("opt.stop"))
+        self.btn_export.setText(tr("opt.export"))
 
     def _create_param_widget(self, spec: ParameterSpec) -> QWidget:
         if spec.param_type == "int":
@@ -235,7 +269,7 @@ class OptimizationSettingsPanel(QWidget):
     def _browse_fitness_file(self):
         file_path, _ = QFileDialog.getOpenFileName(
             self,
-            "Select Fitness Function File",
+            tr("opt.browse_title"),
             "",
             "Python Files (*.py);;All Files (*)",
         )
@@ -271,7 +305,7 @@ class OptimizationSettingsPanel(QWidget):
         return self.combo_algorithm.currentText().strip()
 
     def get_objective(self) -> str:
-        return self.combo_objective.currentText().strip()
+        return combo_value(self.combo_objective).strip()
 
     def get_algorithm_parameters(self) -> Dict[str, Any]:
         algo = self.get_selected_algorithm()
