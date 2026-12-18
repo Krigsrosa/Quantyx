@@ -202,6 +202,7 @@ TOPICS = [
 <p>Rather than populating tens of thousands of graphical widget cells, Quantyx uses a customized <code>QAbstractTableModel</code>:</p>
 <ul>
     <li><b>On-Demand Cell Rendering:</b> Only cells currently visible on screen are rendered, allowing frictionless navigation through 500,000+ rows.</li>
+    <li><b>Interactive Pivot Table Tab:</b> Build Excel-style Pivot Tables directly in the <b>Pivot Table</b> tab with Rows, Columns, Values, 13 aggregations (including P10/Q1/Q3/P90), % normalization (% of Total, % of Row, % of Column), Totals (Margins), conditional heatmap coloring, Clipboard copy (TSV for Excel), <code>.xlsx/.csv</code> export, and one-click <b>📊 Send Pivot to Plots</b> (with <b>↩ Restore Original Dataset</b>).</li>
     <li><b>4-Decimal Formatting:</b> Floating-point numbers are automatically formatted to 4 decimals (e.g. <code>12.3456</code>) for clean numerical comparison.</li>
     <li><b>NaN Clean Display:</b> Missing values are displayed cleanly as blank cells.</li>
     <li><b>Alignment Ergonomics:</b> Numeric values are right-aligned; text labels and categories are left-aligned.</li>
@@ -383,7 +384,7 @@ TOPICS = [
         "summary": "Imputing missing values (Mean, Median, Mode, KNN) and feature scaling (MinMax, StandardScaler).",
         "content_html": r"""
 <h2>10. Data Preprocessing & Cleaning Tools</h2>
-<p>Access the <b>Data Preprocessing</b> suite via <code>Data Preprocessing -> Open Preprocessing Tool</code> to prepare and clean raw data before modeling.</p>
+<p>Access the <b>Data Preprocessing</b> suite via <code>Data Preprocessing -> Open Preprocessing Tool</code> to prepare and clean raw data before modeling, or open <b>Calculated Columns (fx)</b> via <code>Data Preprocessing -> Calculated Columns (fx)...</code> (or the <code>fx</code> button in the Variables dock) to create derived columns using safe Excel/Minitab-style formulas with live preview.</p>
 
 <h3>1. Missing Value Imputation</h3>
 <p>Handle missing data (NaN) without dropping entire rows:</p>

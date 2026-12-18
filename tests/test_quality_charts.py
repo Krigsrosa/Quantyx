@@ -61,7 +61,7 @@ def test_probability_plot_widget_renders_with_ad_box(qapp, df):
 
 def test_main_window_quality_tabs(qapp, main_window):
     w = main_window
-    assert w.tab_widget.count() == 9
+    assert w.tab_widget.count() == 10
     w.tab_widget.setCurrentIndex(7)    # Control Chart (I-MR)
     w.combo_y.setCurrentText("y")
     w.update_plot()

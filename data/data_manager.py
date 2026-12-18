@@ -14,6 +14,10 @@ class DataManager(QObject):
         self.df = None
         self.filtered_df = None
         self.file_path = None
+        self.calculated_columns: list[dict] = []  # [{"name": str, "formula": str}]
+        self._original_df = None
+        self._original_filtered_df = None
+        self.is_pivot_active: bool = False
         self.threadpool = QThreadPool()
         
     def _do_load_data(self, file_path):
@@ -73,6 +77,10 @@ class DataManager(QObject):
         self.df = df
         self.filtered_df = self.df.copy()
         self.file_path = source_name
+        self.calculated_columns = []
+        self._original_df = None
+        self._original_filtered_df = None
+        self.is_pivot_active = False
         logger.info(f"Successfully loaded {len(self.df)} rows and {len(self.df.columns)} columns.")
         self.data_loaded.emit(self.df)
 
@@ -187,3 +195,60 @@ class DataManager(QObject):
         self.df = self.df.drop(index=indices, errors='ignore')
         if self.filtered_df is not None:
             self.filtered_df = self.filtered_df.drop(index=indices, errors='ignore')
+
+    # --- Calculated Columns ---
+    def add_calculated_column(self, name: str, formula: str) -> pd.Series:
+        """Evaluates `formula` safely on `self.df`, stores the column, and syncs `filtered_df`."""
+        from analysis.formula_engine import evaluate_formula, FormulaError
+        col_name = (name or "").strip()
+        if not col_name:
+            raise FormulaError("Column name cannot be empty.")
+        if self.df is None or self.df.empty:
+            raise FormulaError("No data loaded.")
+
+        series = evaluate_formula(self.df, formula)
+        self.df[col_name] = series
+        if self.filtered_df is not None:
+            self.filtered_df[col_name] = self.df.loc[self.filtered_df.index, col_name]
+
+        # Upsert metadata preserving order
+        for entry in self.calculated_columns:
+            if entry["name"] == col_name:
+                entry["formula"] = formula
+                break
+        else:
+            self.calculated_columns.append({"name": col_name, "formula": formula})
+        return series
+
+    def remove_calculated_column(self, name: str) -> bool:
+        """Removes a calculated column from `df`, `filtered_df`, and metadata."""
+        if self.df is None or name not in self.df.columns:
+            return False
+        self.df = self.df.drop(columns=[name], errors="ignore")
+        if self.filtered_df is not None:
+            self.filtered_df = self.filtered_df.drop(columns=[name], errors="ignore")
+        self.calculated_columns = [c for c in self.calculated_columns if c["name"] != name]
+        return True
+
+    # --- Pivot Dataset Activation (Reversible) ---
+    def activate_pivot_dataframe(self, flat_df: pd.DataFrame):
+        """Temporarily replaces active df with pivot result, backing up the original dataset."""
+        if flat_df is None or flat_df.empty:
+            return
+        if not self.is_pivot_active:
+            self._original_df = self.df.copy() if self.df is not None else None
+            self._original_filtered_df = self.filtered_df.copy() if self.filtered_df is not None else None
+        self.df = flat_df.reset_index(drop=True).copy()
+        self.filtered_df = self.df.copy()
+        self.is_pivot_active = True
+
+    def restore_original_dataframe(self) -> bool:
+        """Restores the backed-up original dataset after using a Pivot Table as active data."""
+        if not self.is_pivot_active or self._original_df is None:
+            return False
+        self.df = self._original_df
+        self.filtered_df = self._original_filtered_df if self._original_filtered_df is not None else self._original_df.copy()
+        self._original_df = None
+        self._original_filtered_df = None
+        self.is_pivot_active = False
+        return True

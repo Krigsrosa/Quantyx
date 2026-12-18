@@ -114,6 +114,7 @@ TOPICS = [
 <ul>
     <li><b>Clic en Gráfico → Fila en la Tabla:</b> Al hacer clic en un punto del gráfico de dispersión, la fila correspondiente se resalta automáticamente en la Tabla de Datos.</li>
     <li><b>Pestaña Estadísticas Descriptivas:</b> Muestra recuento, faltantes, media, mediana, desviación estándar, varianza, cuartiles (Q1/Q2/Q3), mínimo, máximo, asimetría, curtosis y las 10 frecuencias principales para variables categóricas.</li>
+    <li><b>Pestaña Tabla Dinámica (Pivot Table):</b> Construya tablas dinámicas estilo Excel con Filas, Columnas, Valores, 13 agregaciones (incluyendo P10/Q1/Q3/P90), porcentajes (% Total, % Fila, % Columna), Totales, Mapa de Calor condicional, copia directa a Excel, exportación <code>.xlsx/.csv</code> y el botón <b>📊 Enviar a los Gráficos</b> (con restauración del dataset original en 1 clic).</li>
 </ul>
 """
     },
@@ -184,6 +185,7 @@ TOPICS = [
 <ul>
     <li><b>Imputación de Valores Faltantes:</b> Seleccione las columnas numéricas y elija entre <b>Media</b>, <b>Mediana</b>, <b>Moda</b> o <b>KNN</b> (5 vecinos más cercanos).</li>
     <li><b>Escalado y Normalización:</b> Aplique <b>MinMax</b> ([0, 1]) o <b>Estándar (Z-Score)</b> (media 0, desviación estándar 1).</li>
+    <li><b>Columnas Calculadas (fx):</b> Haga clic en el botón <code>fx</code> en el panel Variables (o en <b>Preprocesamiento → Columnas Calculadas (fx)...</b>) para crear columnas derivadas con fórmulas seguras estilo Excel/Minitab (ej: <code>([YS]/[TS])*100</code>, <code>if([Temp]&gt;800, "Alto", "Normal")</code>, <code>zscore([X])</code>, <code>rolling_mean([Y], 5)</code>) con vista previa en vivo.</li>
     <li>Haga clic en <b>Volver a los Gráficos</b> para continuar el análisis con el conjunto de datos limpio.</li>
 </ul>
 """

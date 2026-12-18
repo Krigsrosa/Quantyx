@@ -1,5 +1,5 @@
 from PyQt6.QtWidgets import (QMainWindow, QDockWidget, QFileDialog, QMessageBox, 
-                             QListWidget, QVBoxLayout, QWidget, QComboBox, QLabel, QTabWidget,
+                             QListWidget, QVBoxLayout, QHBoxLayout, QWidget, QComboBox, QLabel, QTabWidget,
                              QListWidgetItem, QProgressBar, QPushButton, QLineEdit)
 from PyQt6.QtCore import Qt, QCoreApplication, QByteArray, QBuffer, QIODevice, QTimer
 from PyQt6.QtGui import QPixmap, QIcon
@@ -79,6 +79,10 @@ class MainWindow(QMainWindow):
         self.plot_corr = CorrelationMatrixWidget()
         self.plot_imr = ControlChartWidget()
         self.plot_probplot = ProbabilityPlotWidget()
+        from ui.pivot_table_widget import PivotTableWidget
+        self.pivot_table_widget = PivotTableWidget(self.data_manager)
+        self.pivot_table_widget.send_to_plots_requested.connect(self.on_pivot_send_to_plots)
+        self.pivot_table_widget.restore_original_requested.connect(self.on_restore_original_dataset)
         
         self.facet_scatter = FacetContainer(self.plot_scatter, ScatterPlotWidget)
         self.facet_histogram = FacetContainer(self.plot_histogram, HistogramWidget)
@@ -100,6 +104,7 @@ class MainWindow(QMainWindow):
         self.tab_widget.addTab(self.plot_corr, "Correlation Matrix")
         self.tab_widget.addTab(self.plot_imr, "Control Chart (I-MR)")
         self.tab_widget.addTab(self.plot_probplot, "Probability Plot")
+        self.tab_widget.addTab(self.pivot_table_widget, "Pivot Table")
         
         from widgets.ml_settings_panel import MLSettingsPanel
         
@@ -237,11 +242,28 @@ class MainWindow(QMainWindow):
         self.combo_panel.setToolTip("Splits the plot into a grid of small multiples, one per category (Minitab Panel by / Tableau Facets).")
         var_layout.addWidget(self.combo_panel)
         
+        btn_var_row = QHBoxLayout()
+        btn_var_row.setContentsMargins(0, 0, 0, 0)
+        btn_var_row.setSpacing(4)
         self.btn_update_plot = QPushButton("Update Plot")
         self.btn_update_plot.setToolTip("Renders or refreshes the active plot with selected variables (prevents UI freeze on large datasets).")
         self.btn_update_plot.clicked.connect(self.update_plot)
         self.btn_update_plot.setStyleSheet("background-color: #3498db; color: white; font-weight: bold; padding: 5px;")
-        var_layout.addWidget(self.btn_update_plot)
+        btn_var_row.addWidget(self.btn_update_plot, stretch=1)
+
+        self.btn_calc_col = QPushButton("fx")
+        self.btn_calc_col.setFixedWidth(36)
+        self.btn_calc_col.setToolTip(tr("calc.btn.tip"))
+        self.btn_calc_col.setStyleSheet("background-color: #8e44ad; color: white; font-weight: bold; padding: 5px;")
+        self.btn_calc_col.clicked.connect(self.open_calculated_columns)
+        btn_var_row.addWidget(self.btn_calc_col)
+        var_layout.addLayout(btn_var_row)
+
+        self.btn_restore_dataset = QPushButton(tr("pivot.restore"))
+        self.btn_restore_dataset.setStyleSheet("background-color: #e67e22; color: white; font-weight: bold; padding: 5px;")
+        self.btn_restore_dataset.clicked.connect(self.on_restore_original_dataset)
+        self.btn_restore_dataset.hide()
+        var_layout.addWidget(self.btn_restore_dataset)
         
         self.var_dock.setWidget(var_widget)
         self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self.var_dock)
@@ -416,6 +438,8 @@ class MainWindow(QMainWindow):
         self.prep_menu = menubar.addMenu(tr("menu.prep"))
         self.prep_action = self.prep_menu.addAction(tr("menu.prep.open"))
         self.prep_action.triggered.connect(self.toggle_preprocessing_mode)
+        self.calc_col_action = self.prep_menu.addAction(tr("menu.prep.calc_cols"))
+        self.calc_col_action.triggered.connect(self.open_calculated_columns)
         
         self.ml_menu = menubar.addMenu(tr("menu.ai"))
         self.ml_action = self.ml_menu.addAction(tr("menu.ai.ml"))
@@ -452,6 +476,7 @@ class MainWindow(QMainWindow):
         self.sql_action.setText(tr("menu.sql.databricks"))
         self.prep_menu.setTitle(tr("menu.prep"))
         self.prep_action.setText(tr("menu.prep.open"))
+        self.calc_col_action.setText(tr("menu.prep.calc_cols"))
         self.ml_menu.setTitle(tr("menu.ai"))
         self.ml_action.setText(tr("menu.ai.ml"))
         self.opt_action.setText(tr("menu.ai.opt"))
@@ -471,7 +496,7 @@ class MainWindow(QMainWindow):
 
         # Tabs
         tab_keys = ("tab.scatter", "tab.histogram", "tab.boxplot", "tab.barplot", "tab.lineplot",
-                    "tab.parallel", "tab.corr", "tab.imr", "tab.probplot")
+                    "tab.parallel", "tab.corr", "tab.imr", "tab.probplot", "tab.pivot")
         for idx, key in enumerate(tab_keys):
             if idx < self.tab_widget.count():
                 self.tab_widget.setTabText(idx, tr(key))
@@ -501,6 +526,8 @@ class MainWindow(QMainWindow):
         self.combo_panel.setToolTip(tr("vars.panel_by.tip"))
         self.btn_update_plot.setText(tr("vars.update_plot"))
         self.btn_update_plot.setToolTip(tr("vars.update_plot.tip"))
+        self.btn_calc_col.setToolTip(tr("calc.btn.tip"))
+        self.btn_restore_dataset.setText(tr("pivot.restore"))
 
         # Update "None" display text on variable combos while preserving userData="None"
         for cmb in (self.combo_x, self.combo_y, self.combo_y2, self.combo_color, self.combo_panel):
@@ -511,7 +538,7 @@ class MainWindow(QMainWindow):
 
         # Child panels
         for child in (self.props_panel, self.filter_panel, self.report_panel, self.prep_panel,
-                      self.ml_settings_panel, self.opt_settings_panel):
+                      self.ml_settings_panel, self.opt_settings_panel, self.pivot_table_widget):
             if hasattr(child, "retranslate_ui"):
                 child.retranslate_ui()
 
@@ -914,8 +941,83 @@ class MainWindow(QMainWindow):
         self.filter_panel.update_columns()
         self.props_panel.set_available_columns(df.columns.tolist(), num_cols)
         self.ml_settings_panel.populate_target(df)
+        self.pivot_table_widget.update_columns()
+        self.btn_restore_dataset.setVisible(bool(getattr(self.data_manager, "is_pivot_active", False)))
         # Don't plot automatically on data load to avoid freezing with large datasets
         self.props_panel.update_visibility(self.tab_widget.currentIndex())
+
+    # ------------------------------------------------------------------ Calculated Columns & Pivot
+    def open_calculated_columns(self):
+        if self.data_manager.df is None:
+            QMessageBox.warning(self, tr("common.warning"), tr("msg.load_data_first"))
+            return
+        from ui.calculated_column_dialog import CalculatedColumnDialog
+        dlg = CalculatedColumnDialog(self.data_manager, self)
+        dlg.columns_changed.connect(self._refresh_columns_after_calc)
+        dlg.exec()
+
+    def _refresh_columns_after_calc(self):
+        df = self.data_manager.df
+        if df is None:
+            return
+        num_cols = self.data_manager.get_numeric_columns()
+        all_cols = df.columns.tolist()
+
+        # Preserve current selections while refreshing combos
+        curr_x = combo_value(self.combo_x)
+        curr_y = combo_value(self.combo_y)
+        curr_y2 = combo_value(self.combo_y2)
+        curr_color = combo_value(self.combo_color)
+        curr_panel = combo_value(self.combo_panel)
+
+        self.var_list.clear()
+        for col in all_cols:
+            item = QListWidgetItem(col)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Unchecked)
+            self.var_list.addItem(item)
+
+        self.combo_color.blockSignals(True)
+        self.combo_color.clear()
+        self.combo_color.addItem(tr("common.none"), "None")
+        self.combo_color.addItems(all_cols)
+        set_combo_by_value(self.combo_color, curr_color)
+        self.combo_color.blockSignals(False)
+
+        self.combo_panel.blockSignals(True)
+        self.combo_panel.clear()
+        self.combo_panel.addItem(tr("common.none"), "None")
+        self.combo_panel.addItems(all_cols)
+        set_combo_by_value(self.combo_panel, curr_panel)
+        self.combo_panel.blockSignals(False)
+
+        self.on_tab_changed(self.tab_widget.currentIndex())
+        set_combo_by_value(self.combo_x, curr_x)
+        set_combo_by_value(self.combo_y, curr_y)
+        set_combo_by_value(self.combo_y2, curr_y2)
+
+        self.data_table.set_dataframe(
+            self.data_manager.filtered_df if self.data_manager.filtered_df is not None else df
+        )
+        self.props_panel.set_available_columns(all_cols, num_cols)
+        self.ml_settings_panel.populate_target(df)
+        self.pivot_table_widget.update_columns()
+
+    def on_pivot_send_to_plots(self, flat_df):
+        if flat_df is None or flat_df.empty:
+            return
+        self.data_manager.activate_pivot_dataframe(flat_df)
+        self.on_data_loaded(self.data_manager.df)
+        self.tab_widget.setCurrentIndex(0)
+        self.statusBar().showMessage(tr("pivot.loaded_as_active", rows=len(flat_df), cols=flat_df.shape[1]), 6000)
+
+    def on_restore_original_dataset(self):
+        if self.data_manager.restore_original_dataframe():
+            self.on_data_loaded(self.data_manager.df)
+            self.data_table.set_dataframe(
+                self.data_manager.filtered_df if self.data_manager.filtered_df is not None else self.data_manager.df
+            )
+            self.statusBar().showMessage(tr("pivot.restored_ok"), 5000)
         
     def on_tab_changed(self, index):
         # Remember the style of the plot we are leaving and load the one of the plot we are entering
@@ -1145,6 +1247,8 @@ class MainWindow(QMainWindow):
         elif current_idx == 8: # Normal Probability Plot
             target_col = y_col if (y_col and y_col != "None") else x_col
             self.plot_probplot.plot_data(df, target_col, self.plot_properties)
+        elif current_idx == 9: # Pivot Table
+            self.pivot_table_widget.recompute()
 
     def on_data_error(self, err_msg):
         self.progress_bar.hide()
@@ -1154,6 +1258,8 @@ class MainWindow(QMainWindow):
     def on_filter_applied(self, filtered_df):
         self.data_table.set_dataframe(filtered_df)
         self.statusBar().showMessage(tr("status.filtered", rows=filtered_df.shape[0]))
+        if self.tab_widget.currentWidget() is self.pivot_table_widget:
+            self.pivot_table_widget.recompute()
         self.update_plot()
         
     # Properties that only change how the plot looks (applied without recomputing the data)
@@ -1475,6 +1581,7 @@ class MainWindow(QMainWindow):
             data = {
                 'df': self.data_manager.df,
                 'filtered_df': self.data_manager.filtered_df,
+                'calculated_columns': list(self.data_manager.calculated_columns),
                 'filters': self.filter_panel.active_filters,
                 'gallery_bytes': gallery_bytes,
                 'plot_styles': self.collect_plot_styles(),
@@ -1497,6 +1604,7 @@ class MainWindow(QMainWindow):
             df = data['df']
             self.data_manager.df = df
             self.data_manager.filtered_df = data['filtered_df']
+            self.data_manager.calculated_columns = list(data.get('calculated_columns', []))
             
             # Repopulate variables in UI (similar to on_data_loaded)
             self.var_list.clear()
@@ -1548,6 +1656,7 @@ class MainWindow(QMainWindow):
                     self.filter_panel.list_active_filters.addItem(f"{f['col']} in {f['val']}")
             self.filter_panel.update_columns()
             self.props_panel.set_available_columns(df.columns.tolist(), num_cols)
+            self.pivot_table_widget.update_columns()
             
             # 3. Variables Panel - Handled above
             

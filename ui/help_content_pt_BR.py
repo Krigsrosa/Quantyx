@@ -114,6 +114,7 @@ TOPICS = [
 <ul>
     <li><b>Clique no Gráfico → Linha na Tabela:</b> Ao clicar em um ponto do gráfico de dispersão, a linha correspondente é destacada automaticamente na Tabela de Dados.</li>
     <li><b>Aba Estatísticas Descritivas:</b> Exibe contagem, ausentes, média, mediana, desvio padrão, variância, quartis (Q1/Q2/Q3), mínimo, máximo, assimetria, curtose e Top 10 frequências para variáveis categóricas.</li>
+    <li><b>Aba Tabela Dinâmica (Pivot Table):</b> Monte tabelas dinâmicas estilo Excel com Linhas, Colunas, Valores, 13 agregações (incluindo P10/Q1/Q3/P90), percentuais (% Total, % Linha, % Coluna), Totais, Heatmap condicional, cópia direta para Excel, exportação <code>.xlsx/.csv</code> e o botão <b>📊 Enviar para os Gráficos</b> (com restauração do dataset original em 1 clique).</li>
 </ul>
 """
     },
@@ -184,6 +185,7 @@ TOPICS = [
 <ul>
     <li><b>Imputação de Valores Ausentes:</b> Selecione as colunas numéricas e escolha entre <b>Média</b>, <b>Mediana</b>, <b>Moda</b> ou <b>KNN</b> (5 vizinhos mais próximos).</li>
     <li><b>Escalonamento e Normalização:</b> Aplique <b>MinMax</b> ([0, 1]) ou <b>Padronização (Z-Score)</b> (média 0, desvio padrão 1).</li>
+    <li><b>Colunas Calculadas (fx):</b> Clique no botão <code>fx</code> no painel Variáveis (ou em <b>Pré-processamento → Colunas Calculadas (fx)...</b>) para criar colunas derivadas com fórmulas seguras estilo Excel/Minitab (ex: <code>([YS]/[TS])*100</code>, <code>if([Temp]&gt;800, "Alto", "Normal")</code>, <code>zscore([X])</code>, <code>rolling_mean([Y], 5)</code>) e prévia ao vivo.</li>
     <li>Clique em <b>Voltar para os Gráficos</b> para continuar a análise com o dataset limpo.</li>
 </ul>
 """
