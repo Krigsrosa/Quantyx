@@ -12,10 +12,12 @@ def main():
     logger.info("Starting Quantyx application")
     app = QApplication(sys.argv)
     
-    # Modern style
+    # Modern style & saved language
     from utils.theme_manager import ThemeManager
+    from utils.i18n import LanguageManager
     from utils.config import load_settings
     settings = load_settings()
+    LanguageManager.load_saved_language()
     is_dark = settings.get('is_dark_theme', True)
     ThemeManager.set_theme(is_dark)
     

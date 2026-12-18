@@ -18,6 +18,7 @@ from widgets.filter_panel import FilterPanel
 from widgets.properties_panel import PropertiesPanel
 from widgets.report_panel import ReportPanel
 from ui.help_dialog import HelpDialog
+from utils.i18n import LanguageManager, SUPPORTED_LANGUAGES, tr, combo_value, set_combo_by_value
 from utils.logger import logger
 
 class MainWindow(QMainWindow):
@@ -54,6 +55,8 @@ class MainWindow(QMainWindow):
         
         self.setup_ui()
         self.setup_menus()
+        LanguageManager.signals().language_changed.connect(self.retranslate_ui)
+        self.retranslate_ui()
         
         self.progress_bar = QProgressBar()
         self.progress_bar.setMaximumWidth(200)
@@ -197,12 +200,14 @@ class MainWindow(QMainWindow):
         # Text removed as per request
         var_layout.addWidget(self.var_list)
         
-        var_layout.addWidget(QLabel("X Axis:"))
+        self.lbl_x_axis = QLabel("X Axis:")
+        var_layout.addWidget(self.lbl_x_axis)
         self.combo_x = QComboBox()
         self.combo_x.setToolTip("Select numerical or temporal variable for the horizontal axis (X).")
         var_layout.addWidget(self.combo_x)
         
-        var_layout.addWidget(QLabel("Y Axis:"))
+        self.lbl_y_axis = QLabel("Y Axis:")
+        var_layout.addWidget(self.lbl_y_axis)
         self.combo_y = QComboBox()
         self.combo_y.setToolTip("Select numerical variable for the vertical axis (Y).")
         var_layout.addWidget(self.combo_y)
@@ -210,7 +215,7 @@ class MainWindow(QMainWindow):
         self.lbl_y2 = QLabel("Y2 Axis (Secondary):")
         var_layout.addWidget(self.lbl_y2)
         self.combo_y2 = QComboBox()
-        self.combo_y2.addItem("None")
+        self.combo_y2.addItem(tr("common.none"), "None")
         self.combo_y2.setToolTip("Optional secondary vertical axis variable (Scatter and Line plots).")
         var_layout.addWidget(self.combo_y2)
         
@@ -228,7 +233,7 @@ class MainWindow(QMainWindow):
         self.lbl_panel_by = QLabel("Panel by (Facets):")
         var_layout.addWidget(self.lbl_panel_by)
         self.combo_panel = QComboBox()
-        self.combo_panel.addItem("None")
+        self.combo_panel.addItem(tr("common.none"), "None")
         self.combo_panel.setToolTip("Splits the plot into a grid of small multiples, one per category (Minitab Panel by / Tableau Facets).")
         var_layout.addWidget(self.combo_panel)
         
@@ -337,72 +342,182 @@ class MainWindow(QMainWindow):
         self.prep_panel.return_to_plots_requested.connect(self.return_to_plots)
         
     def setup_menus(self):
+        from PyQt6.QtGui import QActionGroup
         menubar = self.menuBar()
-        file_menu = menubar.addMenu("File")
+        self.file_menu = menubar.addMenu(tr("menu.file"))
         
-        open_action = file_menu.addAction("Open Data...")
-        open_action.triggered.connect(self.open_file_dialog)
-        open_action.setShortcut("Ctrl+O")
+        self.open_action = self.file_menu.addAction(tr("menu.file.open"))
+        self.open_action.triggered.connect(self.open_file_dialog)
+        self.open_action.setShortcut("Ctrl+O")
         
-        save_proj_action = file_menu.addAction("Save Project...")
-        save_proj_action.triggered.connect(self.save_project)
-        save_proj_action.setShortcut("Ctrl+S")
+        self.save_proj_action = self.file_menu.addAction(tr("menu.file.save_project"))
+        self.save_proj_action.triggered.connect(self.save_project)
+        self.save_proj_action.setShortcut("Ctrl+S")
         
-        load_proj_action = file_menu.addAction("Load Project...")
-        load_proj_action.triggered.connect(self.load_project)
+        self.load_proj_action = self.file_menu.addAction(tr("menu.file.load_project"))
+        self.load_proj_action.triggered.connect(self.load_project)
         
-        file_menu.addSeparator()
+        self.file_menu.addSeparator()
         
-        export_data_act = file_menu.addAction("Export Filtered Data...")
-        export_data_act.triggered.connect(self.export_data_xlsx)
+        self.export_data_act = self.file_menu.addAction(tr("menu.file.export_data"))
+        self.export_data_act.triggered.connect(self.export_data_xlsx)
         
-        export_plot_png_act = file_menu.addAction("Export Plot (PNG)...")
-        export_plot_png_act.triggered.connect(self.export_plot_png)
+        self.export_plot_png_act = self.file_menu.addAction(tr("menu.file.export_png"))
+        self.export_plot_png_act.triggered.connect(self.export_plot_png)
         
-        export_plot_pdf_act = file_menu.addAction("Export Plot (PDF)...")
-        export_plot_pdf_act.triggered.connect(self.export_plot_pdf)
+        self.export_plot_pdf_act = self.file_menu.addAction(tr("menu.file.export_pdf"))
+        self.export_plot_pdf_act.triggered.connect(self.export_plot_pdf)
         
-        export_pub_act = file_menu.addAction("Export Plot (Publication PNG/SVG/PDF)...")
-        export_pub_act.triggered.connect(self.export_plot_publication)
+        self.export_pub_act = self.file_menu.addAction(tr("menu.file.export_pub"))
+        self.export_pub_act.triggered.connect(self.export_plot_publication)
         
-        copy_plot_act = file_menu.addAction("Copy Plot to Clipboard")
-        copy_plot_act.setShortcut("Ctrl+Shift+C")
-        copy_plot_act.triggered.connect(self.copy_plot_to_clipboard)
+        self.copy_plot_act = self.file_menu.addAction(tr("menu.file.copy_clipboard"))
+        self.copy_plot_act.setShortcut("Ctrl+Shift+C")
+        self.copy_plot_act.triggered.connect(self.copy_plot_to_clipboard)
         
-        file_menu.addSeparator()
-        exit_action = file_menu.addAction("Exit")
-        exit_action.triggered.connect(self.close)
+        self.file_menu.addSeparator()
+        self.exit_action = self.file_menu.addAction(tr("menu.file.exit"))
+        self.exit_action.triggered.connect(self.close)
         
-        help_menu = menubar.addMenu("Help")
-        doc_action = help_menu.addAction("Documentation / User Guide")
-        doc_action.triggered.connect(self.show_help_dialog)
+        self.help_menu = menubar.addMenu(tr("menu.help"))
+        self.doc_action = self.help_menu.addAction(tr("menu.help.docs"))
+        self.doc_action.triggered.connect(self.show_help_dialog)
         
-        help_menu.addSeparator()
+        self.help_menu.addSeparator()
         
-        contact_action = help_menu.addAction("Contact Developer")
-        contact_action.triggered.connect(self.contact_developer)
+        self.contact_action = self.help_menu.addAction(tr("menu.help.contact"))
+        self.contact_action.triggered.connect(self.contact_developer)
         
-        settings_menu = menubar.addMenu("Settings")
+        self.settings_menu = menubar.addMenu(tr("menu.settings"))
         
-        template_action = settings_menu.addAction("Template Center...")
-        template_action.triggered.connect(self.open_template_center)
+        self.template_action = self.settings_menu.addAction(tr("menu.settings.templates"))
+        self.template_action.triggered.connect(self.open_template_center)
         
-        theme_action = settings_menu.addAction("Toggle Light/Dark Theme")
-        theme_action.triggered.connect(self.toggle_theme)
+        self.theme_action = self.settings_menu.addAction(tr("menu.settings.theme"))
+        self.theme_action.triggered.connect(self.toggle_theme)
+
+        self.language_menu = self.settings_menu.addMenu(tr("menu.settings.language"))
+        self._lang_group = QActionGroup(self)
+        self._lang_group.setExclusive(True)
+        self._lang_actions = {}
+        curr_lang = LanguageManager.current_language()
+        for code, label in SUPPORTED_LANGUAGES:
+            act = self.language_menu.addAction(label)
+            act.setCheckable(True)
+            act.setChecked(code == curr_lang)
+            act.triggered.connect(lambda _checked=False, c=code: LanguageManager.set_language(c))
+            self._lang_group.addAction(act)
+            self._lang_actions[code] = act
         
-        sql_menu = menubar.addMenu("SQL Data")
-        sql_action = sql_menu.addAction("Import from Databricks SQL...")
-        sql_action.triggered.connect(self.open_sql_dialog)
+        self.sql_menu = menubar.addMenu(tr("menu.sql"))
+        self.sql_action = self.sql_menu.addAction(tr("menu.sql.databricks"))
+        self.sql_action.triggered.connect(self.open_sql_dialog)
         
-        prep_menu = menubar.addMenu("Data Preprocessing")
-        prep_action = prep_menu.addAction("Open Preprocessing Tool")
-        prep_action.triggered.connect(self.toggle_preprocessing_mode)
+        self.prep_menu = menubar.addMenu(tr("menu.prep"))
+        self.prep_action = self.prep_menu.addAction(tr("menu.prep.open"))
+        self.prep_action.triggered.connect(self.toggle_preprocessing_mode)
         
-        ml_menu = menubar.addMenu("AI Tools")
-        ml_action = ml_menu.addAction("Open ML Hub")
-        ml_action.triggered.connect(self.toggle_ml_mode)
-        opt_action = ml_menu.addAction("Open Optimization Hub")
-        opt_action.triggered.connect(self.toggle_optimization_mode)
+        self.ml_menu = menubar.addMenu(tr("menu.ai"))
+        self.ml_action = self.ml_menu.addAction(tr("menu.ai.ml"))
+        self.ml_action.triggered.connect(self.toggle_ml_mode)
+        self.opt_action = self.ml_menu.addAction(tr("menu.ai.opt"))
+        self.opt_action.triggered.connect(self.toggle_optimization_mode)
+
+    def retranslate_ui(self, _code=None):
+        self.setWindowTitle(tr("app.title"))
+        # Menus
+        self.file_menu.setTitle(tr("menu.file"))
+        self.open_action.setText(tr("menu.file.open"))
+        self.save_proj_action.setText(tr("menu.file.save_project"))
+        self.load_proj_action.setText(tr("menu.file.load_project"))
+        self.export_data_act.setText(tr("menu.file.export_data"))
+        self.export_plot_png_act.setText(tr("menu.file.export_png"))
+        self.export_plot_pdf_act.setText(tr("menu.file.export_pdf"))
+        self.export_pub_act.setText(tr("menu.file.export_pub"))
+        self.copy_plot_act.setText(tr("menu.file.copy_clipboard"))
+        self.exit_action.setText(tr("menu.file.exit"))
+        self.help_menu.setTitle(tr("menu.help"))
+        self.doc_action.setText(tr("menu.help.docs"))
+        self.contact_action.setText(tr("menu.help.contact"))
+        self.settings_menu.setTitle(tr("menu.settings"))
+        self.template_action.setText(tr("menu.settings.templates"))
+        self.theme_action.setText(tr("menu.settings.theme"))
+        self.language_menu.setTitle(tr("menu.settings.language"))
+        curr_lang = LanguageManager.current_language()
+        for code, act in self._lang_actions.items():
+            act.blockSignals(True)
+            act.setChecked(code == curr_lang)
+            act.blockSignals(False)
+        self.sql_menu.setTitle(tr("menu.sql"))
+        self.sql_action.setText(tr("menu.sql.databricks"))
+        self.prep_menu.setTitle(tr("menu.prep"))
+        self.prep_action.setText(tr("menu.prep.open"))
+        self.ml_menu.setTitle(tr("menu.ai"))
+        self.ml_action.setText(tr("menu.ai.ml"))
+        self.opt_action.setText(tr("menu.ai.opt"))
+
+        # Toolbar
+        self.toolbar.setWindowTitle(tr("toolbar.main"))
+        self.action_add_to_report.setText(tr("toolbar.add_report"))
+        self.action_add_to_report.setToolTip(tr("toolbar.add_report.tip"))
+        self.action_crosshair.setText(tr("toolbar.crosshair"))
+        self.action_crosshair.setToolTip(tr("toolbar.crosshair.tip"))
+        self.action_reset_view.setText(tr("toolbar.reset_view"))
+        self.action_reset_view.setToolTip(tr("toolbar.reset_view.tip"))
+        self.action_undo_style.setText(tr("toolbar.undo_style"))
+        self.action_undo_style.setToolTip(tr("toolbar.undo_style.tip"))
+        self.action_redo_style.setText(tr("toolbar.redo_style"))
+        self.action_redo_style.setToolTip(tr("toolbar.redo_style.tip"))
+
+        # Tabs
+        tab_keys = ("tab.scatter", "tab.histogram", "tab.boxplot", "tab.barplot", "tab.lineplot",
+                    "tab.parallel", "tab.corr", "tab.imr", "tab.probplot")
+        for idx, key in enumerate(tab_keys):
+            if idx < self.tab_widget.count():
+                self.tab_widget.setTabText(idx, tr(key))
+
+        # Docks
+        self.var_dock.setWindowTitle(tr("dock.variables"))
+        self.data_dock.setWindowTitle(tr("dock.data_view"))
+        self.filter_dock.setWindowTitle(tr("dock.filters"))
+        self.props_dock.setWindowTitle(tr("dock.properties"))
+        self.gallery_dock.setWindowTitle(tr("dock.gallery"))
+        self.ml_dock.setWindowTitle(tr("dock.ml"))
+        self.opt_dock.setWindowTitle(tr("dock.opt"))
+        self.prep_dock.setWindowTitle(tr("dock.prep"))
+
+        # Variables dock labels & tooltips
+        self.lbl_x_axis.setText(tr("vars.x_axis"))
+        self.combo_x.setToolTip(tr("vars.x_axis.tip"))
+        self.lbl_y_axis.setText(tr("vars.y_axis"))
+        self.combo_y.setToolTip(tr("vars.y_axis.tip"))
+        self.lbl_y2.setText(tr("vars.y2_axis"))
+        self.combo_y2.setToolTip(tr("vars.y2_axis.tip"))
+        self.lbl_color_by.setText(tr("vars.color_by"))
+        self.combo_color.setToolTip(tr("vars.color_by.tip"))
+        self.edit_color_rule.setPlaceholderText(tr("vars.color_rule.ph"))
+        self.edit_color_rule.setToolTip(tr("vars.color_rule.tip"))
+        self.lbl_panel_by.setText(tr("vars.panel_by"))
+        self.combo_panel.setToolTip(tr("vars.panel_by.tip"))
+        self.btn_update_plot.setText(tr("vars.update_plot"))
+        self.btn_update_plot.setToolTip(tr("vars.update_plot.tip"))
+
+        # Update "None" display text on variable combos while preserving userData="None"
+        for cmb in (self.combo_x, self.combo_y, self.combo_y2, self.combo_color, self.combo_panel):
+            for i in range(cmb.count()):
+                if cmb.itemData(i) == "None" or (cmb.itemData(i) is None and cmb.itemText(i) == "None"):
+                    cmb.setItemData(i, "None")
+                    cmb.setItemText(i, tr("common.none"))
+
+        # Child panels
+        for child in (self.props_panel, self.filter_panel, self.report_panel, self.prep_panel,
+                      self.ml_settings_panel, self.opt_settings_panel):
+            if hasattr(child, "retranslate_ui"):
+                child.retranslate_ui()
+
+        # Re-render active plot so dynamic titles/labels reflect the new language
+        if self.data_manager.df is not None and _code is not None:
+            self.update_plot()
         
     def on_ml_train_requested(self):
         self.update_plot()
@@ -434,22 +549,20 @@ class MainWindow(QMainWindow):
         
         if self.data_manager.df is not None and self.central_stack.currentIndex() == 2:
             all_cols = self.data_manager.get_column_names()
-            curr_x = self.combo_x.currentText()
-            curr_y = self.combo_y.currentText()
+            curr_x = combo_value(self.combo_x)
+            curr_y = combo_value(self.combo_y)
             
             self.combo_x.blockSignals(True)
             self.combo_y.blockSignals(True)
             self.combo_x.clear()
             self.combo_y.clear()
-            self.combo_x.addItem("None")
+            self.combo_x.addItem(tr("common.none"), "None")
             self.combo_x.addItems(all_cols)
-            self.combo_y.addItem("None")
+            self.combo_y.addItem(tr("common.none"), "None")
             self.combo_y.addItems(all_cols)
             
-            idx_x = self.combo_x.findText(curr_x)
-            if idx_x >= 0: self.combo_x.setCurrentIndex(idx_x)
-            idx_y = self.combo_y.findText(curr_y)
-            if idx_y >= 0: self.combo_y.setCurrentIndex(idx_y)
+            set_combo_by_value(self.combo_x, curr_x)
+            set_combo_by_value(self.combo_y, curr_y)
             
             self.combo_x.blockSignals(False)
             self.combo_y.blockSignals(False)
@@ -461,7 +574,7 @@ class MainWindow(QMainWindow):
         
     def toggle_ml_mode(self):
         if self.data_manager.df is None:
-            QMessageBox.warning(self, "Warning", "Please load data first.")
+            QMessageBox.warning(self, tr("common.warning"), tr("msg.load_data_first"))
             return
             
         if self.central_stack.currentIndex() == 2:
@@ -522,7 +635,7 @@ class MainWindow(QMainWindow):
 
     def toggle_preprocessing_mode(self):
         if self.data_manager.df is None:
-            QMessageBox.warning(self, "Warning", "Please load data first.")
+            QMessageBox.warning(self, tr("common.warning"), tr("msg.load_data_first"))
             return
             
         self.central_stack.setCurrentIndex(1)
@@ -729,7 +842,7 @@ class MainWindow(QMainWindow):
             "Data Files (*.csv *.xlsx *.parquet *.feather);;All Files (*)"
         )
         if file_name:
-            self.statusBar().showMessage(f"Loading {file_name}...")
+            self.statusBar().showMessage(tr("status.loading", file=file_name))
             self.progress_bar.setRange(0, 0) # Indeterminate spinning
             self.progress_bar.show()
             
@@ -743,7 +856,7 @@ class MainWindow(QMainWindow):
             
     def on_data_loaded(self, df):
         self.progress_bar.hide()
-        self.statusBar().showMessage(f"Loaded {df.shape[0]} rows, {df.shape[1]} columns.")
+        self.statusBar().showMessage(tr("status.loaded", rows=df.shape[0], cols=df.shape[1]))
         
         # Update Table
         self.data_table.set_dataframe(df)
@@ -774,19 +887,19 @@ class MainWindow(QMainWindow):
         
         self.combo_color.blockSignals(True)
         self.combo_color.clear()
-        self.combo_color.addItem("None")
+        self.combo_color.addItem(tr("common.none"), "None")
         self.combo_color.addItems(df.columns.tolist())
         self.combo_color.blockSignals(False)
         
         self.combo_y2.blockSignals(True)
         self.combo_y2.clear()
-        self.combo_y2.addItem("None")
+        self.combo_y2.addItem(tr("common.none"), "None")
         self.combo_y2.addItems(num_cols)
         self.combo_y2.blockSignals(False)
         
         self.combo_panel.blockSignals(True)
         self.combo_panel.clear()
-        self.combo_panel.addItem("None")
+        self.combo_panel.addItem(tr("common.none"), "None")
         self.combo_panel.addItems(df.columns.tolist())
         self.combo_panel.blockSignals(False)
         
@@ -821,8 +934,8 @@ class MainWindow(QMainWindow):
             cat_cols = self.data_manager.get_categorical_columns()
             all_cols = self.data_manager.get_column_names()
             
-            curr_x = self.combo_x.currentText()
-            curr_y = self.combo_y.currentText()
+            curr_x = combo_value(self.combo_x)
+            curr_y = combo_value(self.combo_y)
             
             self.combo_x.blockSignals(True)
             self.combo_y.blockSignals(True)
@@ -831,35 +944,31 @@ class MainWindow(QMainWindow):
             
             if index == 3: # Bar Plot
                 self.combo_x.addItems(cat_cols)
-                self.combo_y.addItem("None")
+                self.combo_y.addItem(tr("common.none"), "None")
                 self.combo_y.addItems(num_cols)
             elif index == 4: # Line Plot
                 self.combo_x.addItems(all_cols)
                 self.combo_y.addItems(num_cols)
             elif index == 2: # Boxplot
-                self.combo_x.addItem("None")
+                self.combo_x.addItem(tr("common.none"), "None")
                 self.combo_x.addItems(all_cols)
                 self.combo_y.addItems(num_cols)
             else:
                 self.combo_x.addItems(num_cols)
                 self.combo_y.addItems(num_cols)
                 
-            idx_x = self.combo_x.findText(curr_x)
-            if idx_x >= 0: self.combo_x.setCurrentIndex(idx_x)
-            
-            idx_y = self.combo_y.findText(curr_y)
-            if idx_y >= 0: self.combo_y.setCurrentIndex(idx_y)
+            set_combo_by_value(self.combo_x, curr_x)
+            set_combo_by_value(self.combo_y, curr_y)
             
             self.combo_x.blockSignals(False)
             self.combo_y.blockSignals(False)
             
-            curr_y2 = self.combo_y2.currentText()
+            curr_y2 = combo_value(self.combo_y2)
             self.combo_y2.blockSignals(True)
             self.combo_y2.clear()
-            self.combo_y2.addItem("None")
+            self.combo_y2.addItem(tr("common.none"), "None")
             self.combo_y2.addItems(num_cols)
-            idx_y2 = self.combo_y2.findText(curr_y2)
-            if idx_y2 >= 0: self.combo_y2.setCurrentIndex(idx_y2)
+            set_combo_by_value(self.combo_y2, curr_y2)
             self.combo_y2.blockSignals(False)
 
         show_y2 = index in [0, 4]
@@ -910,8 +1019,7 @@ class MainWindow(QMainWindow):
                     break
             
         if task:
-            idx = self.ml_settings_panel.combo_task.findText(task)
-            if idx >= 0: self.ml_settings_panel.combo_task.setCurrentIndex(idx)
+            set_combo_by_value(self.ml_settings_panel.combo_task, task)
             
         if targets:
             self.ml_settings_panel.set_selected_targets(targets)
@@ -938,9 +1046,9 @@ class MainWindow(QMainWindow):
         if self.data_manager.df is None:
             return
             
-        x_col = self.combo_x.currentText()
-        y_col = self.combo_y.currentText()
-        color_col = self.combo_color.currentText()
+        x_col = combo_value(self.combo_x)
+        y_col = combo_value(self.combo_y)
+        color_col = combo_value(self.combo_color)
         color_rule = self.edit_color_rule.text().strip()
         
         df = self.data_manager.filtered_df if self.data_manager.filtered_df is not None else self.data_manager.df
@@ -975,7 +1083,7 @@ class MainWindow(QMainWindow):
                 
         # Get properties AFTER updating categories, so we get the new dictionary
         self.plot_properties = self.props_panel.get_current_properties()
-        self.plot_properties['y2_col'] = self.combo_y2.currentText()
+        self.plot_properties['y2_col'] = combo_value(self.combo_y2)
         
         if self.central_stack.currentIndex() == 1:
             self.update_outlier_plot()
@@ -998,7 +1106,7 @@ class MainWindow(QMainWindow):
         current_idx = self.tab_widget.currentIndex()
         self.props_panel.update_visibility(current_idx)
         
-        panel_col = self.combo_panel.currentText()
+        panel_col = combo_value(self.combo_panel)
         if current_idx == 0: # Scatter
             self.facet_scatter.render(df, panel_col, lambda w, d, p: w.plot_data(d, x_col, y_col, color_col, p), self.plot_properties)
         elif current_idx == 1: # Histogram
@@ -1045,7 +1153,7 @@ class MainWindow(QMainWindow):
         
     def on_filter_applied(self, filtered_df):
         self.data_table.set_dataframe(filtered_df)
-        self.statusBar().showMessage(f"Filtered: {filtered_df.shape[0]} rows visible.")
+        self.statusBar().showMessage(tr("status.filtered", rows=filtered_df.shape[0]))
         self.update_plot()
         
     # Properties that only change how the plot looks (applied without recomputing the data)
@@ -1061,7 +1169,7 @@ class MainWindow(QMainWindow):
         props, self._pending_props = self._pending_props, None
         if props is None:
             return
-        props['y2_col'] = self.combo_y2.currentText()
+        props['y2_col'] = combo_value(self.combo_y2)
         if props.get('style') is not None:
             self.style_history.record(self._active_kind, props['style'])
         previous = self.plot_properties
@@ -1137,7 +1245,7 @@ class MainWindow(QMainWindow):
         self.config_store.set(self._active_kind, cfg)
         self.props_panel.load_config(cfg)
         props = self.props_panel.get_current_properties()
-        props['y2_col'] = self.combo_y2.currentText()
+        props['y2_col'] = combo_value(self.combo_y2)
         previous = self.plot_properties
         self.plot_properties = props
         if not self._try_restyle(props, previous):
@@ -1161,7 +1269,7 @@ class MainWindow(QMainWindow):
                 file_name += '.xlsx'
             from exports.exporter import export_data
             export_data(df, file_name)
-            self.statusBar().showMessage(f"Data exported to {file_name}")
+            self.statusBar().showMessage(tr("status.exported_data", file=file_name))
 
     def get_current_plot_widget(self):
         if self.central_stack.currentIndex() == 1:
@@ -1211,7 +1319,7 @@ class MainWindow(QMainWindow):
                 widget.render(painter)
                 painter.end()
                 
-            self.statusBar().showMessage(f"Plot exported to {file_name}")
+            self.statusBar().showMessage(tr("status.exported_plot", file=file_name))
         except Exception as e:
             QMessageBox.critical(self, "Export Error", f"Failed to export plot:\n{str(e)}")
 
@@ -1229,7 +1337,7 @@ class MainWindow(QMainWindow):
         if kind not in ("scatter", "hist", "box", "bar", "line"):
             return None
         df = self.data_manager.filtered_df if self.data_manager.filtered_df is not None else self.data_manager.df
-        color_col = self.combo_color.currentText()
+        color_col = combo_value(self.combo_color)
         color_rule = self.edit_color_rule.text().strip()
         if color_rule:
             try:
@@ -1243,11 +1351,11 @@ class MainWindow(QMainWindow):
                 pass
         from exports.mpl_renderer import build_figure
         props = self.props_panel.get_current_properties()
-        props['y2_col'] = self.combo_y2.currentText()
+        props['y2_col'] = combo_value(self.combo_y2)
         return build_figure(
-            df, kind, self.combo_x.currentText(), self.combo_y.currentText(),
-            color_col=color_col, y2_col=self.combo_y2.currentText(),
-            panel_col=self.combo_panel.currentText(), props=props,
+            df, kind, combo_value(self.combo_x), combo_value(self.combo_y),
+            color_col=color_col, y2_col=combo_value(self.combo_y2),
+            panel_col=combo_value(self.combo_panel), props=props,
             width_in=width_in, height_in=height_in, dpi=dpi, transparent=transparent,
         )
 
@@ -1271,7 +1379,7 @@ class MainWindow(QMainWindow):
             if fig is not None:
                 from exports.mpl_renderer import export_figure
                 export_figure(fig, file_name, dpi=s["dpi"], transparent=s["transparent"])
-                self.statusBar().showMessage(f"Publication plot exported to {file_name}", 5000)
+                self.statusBar().showMessage(tr("status.exported_pub", file=file_name), 5000)
                 return
             # Fallback for non-standard plots (ML / Parallel / Correlation / Optimization)
             self.export_plot("png" if ext == "svg" else ext)
@@ -1293,7 +1401,7 @@ class MainWindow(QMainWindow):
                 widget = self.get_current_plot_widget()
                 if widget is not None:
                     QApplication.clipboard().setPixmap(widget.grab())
-            self.statusBar().showMessage("Plot copied to clipboard.", 4000)
+            self.statusBar().showMessage(tr("status.copied"), 4000)
         except Exception as e:
             QMessageBox.critical(self, "Clipboard Error", str(e))
         
@@ -1315,7 +1423,7 @@ class MainWindow(QMainWindow):
                 from exports.mpl_renderer import export_figure
                 export_figure(fig, img_path, dpi=300)
                 self.report_panel.add_image(img_path)
-                self.statusBar().showMessage("High-res plot added to Gallery.")
+                self.statusBar().showMessage(tr("status.added_gallery"))
                 return
             widget = self.get_current_plot_widget()
             if widget:
@@ -1409,18 +1517,18 @@ class MainWindow(QMainWindow):
             self.combo_y.addItems(num_cols)
             
             self.combo_color.clear()
-            self.combo_color.addItem("None")
+            self.combo_color.addItem(tr("common.none"), "None")
             self.combo_color.addItems(df.columns.tolist())
             
             self.combo_y2.blockSignals(True)
             self.combo_y2.clear()
-            self.combo_y2.addItem("None")
+            self.combo_y2.addItem(tr("common.none"), "None")
             self.combo_y2.addItems(num_cols)
             self.combo_y2.blockSignals(False)
             
             self.combo_panel.blockSignals(True)
             self.combo_panel.clear()
-            self.combo_panel.addItem("None")
+            self.combo_panel.addItem(tr("common.none"), "None")
             self.combo_panel.addItems(df.columns.tolist())
             self.combo_panel.blockSignals(False)
             
@@ -1521,9 +1629,9 @@ class MainWindow(QMainWindow):
             
         if has_update:
             msg = QMessageBox(self)
-            msg.setWindowTitle("New Version Available")
-            msg.setText(f"A new version of Quantyx ({latest_version}) is available!\n\nYour current version: {__version__}")
-            msg.setInformativeText("Do you want to download the new version now?")
+            msg.setWindowTitle(tr("msg.update_title"))
+            msg.setText(tr("msg.update_body", latest=latest_version, current=__version__))
+            msg.setInformativeText(tr("msg.update_question"))
             msg.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
             msg.setDefaultButton(QMessageBox.StandardButton.Yes)
             

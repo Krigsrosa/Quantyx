@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QTableWidget, QT
                              QCheckBox, QSpinBox, QDoubleSpinBox, QPushButton, QHeaderView, QAbstractItemView)
 
 from plots.style import SeriesStyle, MARKERS, GRID_STYLES, PlotConfig
+from utils.i18n import tr
 
 COLS = ["Show", "Label", "Marker", "Size", "Line", "Width", "Opacity"]
 C_SHOW, C_LABEL, C_MARKER, C_SIZE, C_LINE, C_WIDTH, C_ALPHA = range(7)
@@ -46,6 +47,15 @@ class SeriesEditor(QWidget):
         for b in (self.btn_up, self.btn_down, self.btn_reset):
             btns.addWidget(b)
         layout.addLayout(btns)
+        self.retranslate_ui()
+
+    def retranslate_ui(self):
+        headers = [tr("series.col.show"), tr("series.col.label"), tr("series.col.marker"),
+                   tr("series.col.size"), tr("series.col.line"), tr("series.col.width"), tr("series.col.opacity")]
+        self.table.setHorizontalHeaderLabels(headers)
+        self.btn_up.setText(tr("series.up"))
+        self.btn_down.setText(tr("series.down"))
+        self.btn_reset.setText(tr("common.reset"))
 
     # ------------------------------------------------------------------ model
     def ordered_cats(self):

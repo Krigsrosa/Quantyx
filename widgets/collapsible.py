@@ -45,3 +45,6 @@ class CollapsibleSection(QWidget):
 
     def is_expanded(self):
         return self.header.isChecked()
+
+    def set_title(self, title: str):
+        self.header.setText(title)

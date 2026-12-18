@@ -3,23 +3,28 @@ from __future__ import annotations
 
 from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QFormLayout, QComboBox, QDoubleSpinBox,
                              QSpinBox, QCheckBox, QDialogButtonBox)
+from utils.i18n import tr, combo_value, populate_translated_combo
 
 
 class ExportPlotDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Export Plot (Publication Quality)")
+        self.setWindowTitle(tr("export.title"))
         self.setMinimumWidth(340)
 
         layout = QVBoxLayout(self)
         form = QFormLayout()
 
         self.combo_format = QComboBox()
-        self.combo_format.addItems(["PNG (Raster)", "SVG (Vector)", "PDF (Vector)"])
+        populate_translated_combo(self.combo_format, [
+            ("png", "export.fmt.png"), ("svg", "export.fmt.svg"), ("pdf", "export.fmt.pdf"),
+        ])
 
         self.combo_units = QComboBox()
-        self.combo_units.addItems(["cm", "inches"])
-        self.combo_units.currentTextChanged.connect(self._on_units_changed)
+        populate_translated_combo(self.combo_units, [
+            ("cm", "export.unit.cm"), ("inches", "export.unit.in"),
+        ])
+        self.combo_units.currentIndexChanged.connect(lambda _: self._on_units_changed(combo_value(self.combo_units)))
         self._last_unit = "cm"
 
         self.spin_width = QDoubleSpinBox()
@@ -32,13 +37,13 @@ class ExportPlotDialog(QDialog):
         self.combo_dpi.addItems(["150", "300", "600"])
         self.combo_dpi.setCurrentText("300")
 
-        self.chk_transparent = QCheckBox("Transparent background")
+        self.chk_transparent = QCheckBox(tr("export.transparent"))
 
-        form.addRow("Format:", self.combo_format)
-        form.addRow("Units:", self.combo_units)
-        form.addRow("Width:", self.spin_width)
-        form.addRow("Height:", self.spin_height)
-        form.addRow("DPI (PNG):", self.combo_dpi)
+        form.addRow(tr("export.format"), self.combo_format)
+        form.addRow(tr("export.units"), self.combo_units)
+        form.addRow(tr("export.width"), self.spin_width)
+        form.addRow(tr("export.height"), self.spin_height)
+        form.addRow(tr("export.dpi"), self.combo_dpi)
         form.addRow("", self.chk_transparent)
         layout.addLayout(form)
 
@@ -56,13 +61,12 @@ class ExportPlotDialog(QDialog):
         self._last_unit = unit
 
     def get_settings(self) -> dict:
-        fmt_map = {0: "png", 1: "svg", 2: "pdf"}
         w = self.spin_width.value()
         h = self.spin_height.value()
-        if self.combo_units.currentText() == "cm":
+        if combo_value(self.combo_units) == "cm":
             w, h = w / 2.54, h / 2.54
         return {
-            "ext": fmt_map[self.combo_format.currentIndex()],
+            "ext": combo_value(self.combo_format),
             "width_in": w,
             "height_in": h,
             "dpi": int(self.combo_dpi.currentText()),

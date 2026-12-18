@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QFormLayout, QCo
 from PyQt6.QtGui import QColor
 
 from plots.style import Annotation, ANNOTATION_KINDS, GRID_STYLES
+from utils.i18n import tr, combo_value, populate_translated_combo
 
 _KIND_LABELS = {
     "hline": "Horizontal line (Y)",
@@ -39,6 +40,7 @@ class AnnotationsEditor(QWidget):
 
         form = QFormLayout()
         form.setContentsMargins(0, 0, 0, 0)
+        self._form = form
         self.combo_kind = QComboBox()
         for k in ANNOTATION_KINDS:
             self.combo_kind.addItem(_KIND_LABELS[k], k)
@@ -81,6 +83,20 @@ class AnnotationsEditor(QWidget):
         self.list_widget.setMaximumHeight(110)
         layout.addWidget(self.list_widget)
         self._update_field_hints()
+        self.retranslate_ui()
+
+    def retranslate_ui(self):
+        for field, key in ((self.combo_kind, "ann.type"), (self.edit_val1, "ann.val1"),
+                           (self.edit_val2, "ann.val2"), (self.edit_label, "ann.label"),
+                           (self.spin_alpha, "ann.opacity")):
+            lbl = self._form.labelForField(field)
+            if lbl is not None:
+                lbl.setText(tr(key))
+        populate_translated_combo(self.combo_kind, [(k, f"ann.kind.{k}") for k in ANNOTATION_KINDS])
+        populate_translated_combo(self.combo_style, [(s, f"lstyle.{s}") for s in GRID_STYLES])
+        self.btn_add.setText(tr("ann.add"))
+        self.btn_remove.setText(tr("common.remove"))
+        self.btn_clear.setText(tr("common.clear"))
 
     def _refresh_color_btn(self):
         self.btn_color.setStyleSheet(f"background-color: {self._color}; border: 1px solid gray; border-radius: 4px;")
@@ -111,7 +127,7 @@ class AnnotationsEditor(QWidget):
             return
         ann = Annotation(
             kind=kind, value=v1, value2=v2, label=label,
-            color=self._color, line_style=self.combo_style.currentText(),
+            color=self._color, line_style=combo_value(self.combo_style),
             alpha=self.spin_alpha.value() / 100.0,
         )
         self._items.append(ann)

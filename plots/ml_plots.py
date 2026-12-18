@@ -17,6 +17,7 @@ from sklearn.model_selection import RandomizedSearchCV
 
 import pyqtgraph as pg
 from utils.threads import Worker
+from utils.i18n import combo_value
 
 TAB10_COLORS = [
     (31, 119, 180), (255, 127, 14), (44, 160, 44), (214, 39, 40),
@@ -228,7 +229,7 @@ class MachineLearningWidget(QWidget):
             return
             
         targets = self.panel.get_selected_targets()
-        task = self.panel.combo_task.currentText()
+        task = combo_value(self.panel.combo_task)
         tech = self.tech
         
         X = clean_df[valid_features].values
@@ -333,7 +334,7 @@ class MachineLearningWidget(QWidget):
                 self._show_error(f"Feature mismatch!\nModel was trained on:\n{', '.join(self.model_features)}\n\nCurrently selected:\n{', '.join(valid_features)}")
                 return
                 
-            if self.panel.combo_task.currentText() == "Classification" and self.tech == "XGBoost":
+            if combo_value(self.panel.combo_task) == "Classification" and self.tech == "XGBoost":
                 if len(targets) == 1:
                     if not pd.api.types.is_numeric_dtype(clean_df[targets[0]]):
                          y_true = pd.Categorical(clean_df[targets[0]]).codes
@@ -349,7 +350,7 @@ class MachineLearningWidget(QWidget):
         try:
             X = clean_df[self.model_features].values
             y_pred = self.trained_model.predict(X)
-            task = self.panel.combo_task.currentText()
+            task = combo_value(self.panel.combo_task)
             
             point_size = self.last_props.get('point_size', 5)
             c_base = pg.mkColor(self.last_props.get('color_base', '#1f77b4'))
@@ -463,7 +464,7 @@ class MachineLearningWidget(QWidget):
                     'model': self.trained_model,
                     'features': self.model_features,
                     'targets': getattr(self, 'model_targets', self.panel.get_selected_targets()),
-                    'task': getattr(self, 'model_task', self.panel.combo_task.currentText()),
+                    'task': getattr(self, 'model_task', combo_value(self.panel.combo_task)),
                     'tech': getattr(self, 'model_tech', self.tech)
                 }
                 joblib.dump(data, file_name)
@@ -524,7 +525,7 @@ class MachineLearningWidget(QWidget):
                     # 3. Settings Sheet
                     settings_records = {
                         'Export Date': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                        'Task': getattr(self, 'model_task', self.panel.combo_task.currentText()),
+                        'Task': getattr(self, 'model_task', combo_value(self.panel.combo_task)),
                         'Algorithm': getattr(self, 'model_tech', self.tech),
                         'Targets': ", ".join(getattr(self, 'last_targets', []))
                     }
@@ -580,7 +581,7 @@ class MachineLearningWidget(QWidget):
             return
             
         targets = self.panel.get_selected_targets()
-        task = self.panel.combo_task.currentText()
+        task = combo_value(self.panel.combo_task)
         tech = self.tech
         
         X = clean_df[valid_features].values

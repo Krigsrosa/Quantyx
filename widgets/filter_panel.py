@@ -3,6 +3,7 @@ from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QLabel, QComboBox, QLineEdit,
 from PyQt6.QtCore import pyqtSignal, Qt, QDate
 import pandas as pd
 import numpy as np
+from utils.i18n import tr
 
 class FilterPanel(QWidget):
     filter_applied = pyqtSignal(object)  # Emits filtered dataframe
@@ -15,7 +16,8 @@ class FilterPanel(QWidget):
         self.layout = QVBoxLayout(self)
         
         # 1. Column Selection
-        self.layout.addWidget(QLabel("Select Column to Filter:"))
+        self.lbl_select_col = QLabel(tr("filter.select_col"))
+        self.layout.addWidget(self.lbl_select_col)
         self.combo_col = QComboBox()
         self.combo_col.currentIndexChanged.connect(self.on_column_changed)
         self.layout.addWidget(self.combo_col)
@@ -34,7 +36,7 @@ class FilterPanel(QWidget):
         self.val_input = QLineEdit()
         self.val_input.setToolTip("Numerical cutoff threshold for the comparison condition.")
         num_layout.addWidget(self.val_input)
-        self.btn_add_num = QPushButton("Apply Numeric Filter")
+        self.btn_add_num = QPushButton(tr("filter.apply_num"))
         self.btn_add_num.setToolTip("Applies the numeric filtering condition to the active dataset.")
         self.btn_add_num.clicked.connect(self.add_numeric_filter)
         num_layout.addWidget(self.btn_add_num)
@@ -47,9 +49,9 @@ class FilterPanel(QWidget):
         cat_layout.setContentsMargins(0, 0, 0, 0)
         
         btn_sel_layout = QHBoxLayout()
-        self.btn_sel_all = QPushButton("Select All")
+        self.btn_sel_all = QPushButton(tr("filter.sel_all"))
         self.btn_sel_all.setToolTip("Selects all categories in the list.")
-        self.btn_desel_all = QPushButton("Deselect All")
+        self.btn_desel_all = QPushButton(tr("filter.desel_all"))
         self.btn_desel_all.setToolTip("Deselects all categories in the list.")
         btn_sel_layout.addWidget(self.btn_sel_all)
         btn_sel_layout.addWidget(self.btn_desel_all)
@@ -61,7 +63,7 @@ class FilterPanel(QWidget):
         self.list_cat = QListWidget()
         self.list_cat.setToolTip("Select allowed categorical values to include in the filtered view.")
         cat_layout.addWidget(self.list_cat)
-        self.btn_add_cat = QPushButton("Apply Categorical Filter")
+        self.btn_add_cat = QPushButton(tr("filter.apply_cat"))
         self.btn_add_cat.setToolTip("Applies the categorical filter, keeping only checked values.")
         self.btn_add_cat.clicked.connect(self.add_categorical_filter)
         cat_layout.addWidget(self.btn_add_cat)
@@ -71,17 +73,19 @@ class FilterPanel(QWidget):
         self.page_date = QWidget()
         date_layout = QVBoxLayout(self.page_date)
         date_layout.setContentsMargins(0, 0, 0, 0)
-        date_layout.addWidget(QLabel("Start Date:"))
+        self.lbl_start_date = QLabel(tr("filter.start_date"))
+        date_layout.addWidget(self.lbl_start_date)
         self.date_start = QDateEdit()
         self.date_start.setCalendarPopup(True)
         self.date_start.setToolTip("Starting date for the temporal filtering range.")
         date_layout.addWidget(self.date_start)
-        date_layout.addWidget(QLabel("End Date:"))
+        self.lbl_end_date = QLabel(tr("filter.end_date"))
+        date_layout.addWidget(self.lbl_end_date)
         self.date_end = QDateEdit()
         self.date_end.setCalendarPopup(True)
         self.date_end.setToolTip("Ending date for the temporal filtering range.")
         date_layout.addWidget(self.date_end)
-        self.btn_add_date = QPushButton("Apply Date Filter")
+        self.btn_add_date = QPushButton(tr("filter.apply_date"))
         self.btn_add_date.setToolTip("Applies the date range filter to the selected datetime column.")
         self.btn_add_date.clicked.connect(self.add_date_filter)
         date_layout.addWidget(self.btn_add_date)
@@ -95,14 +99,15 @@ class FilterPanel(QWidget):
         active_layout = QVBoxLayout(self.group_active)
         active_layout.setContentsMargins(0, 10, 0, 0)
         
-        active_layout.addWidget(QLabel("Active Filters:"))
+        self.lbl_active = QLabel(tr("filter.active"))
+        active_layout.addWidget(self.lbl_active)
         self.list_active_filters = QListWidget()
         active_layout.addWidget(self.list_active_filters)
         
         # Buttons to manage active filters
         btn_layout = QHBoxLayout()
-        self.btn_remove = QPushButton("Remove Selected")
-        self.btn_clear = QPushButton("Clear All")
+        self.btn_remove = QPushButton(tr("filter.remove"))
+        self.btn_clear = QPushButton(tr("filter.clear"))
         
         btn_layout.addWidget(self.btn_remove)
         btn_layout.addWidget(self.btn_clear)
@@ -113,6 +118,20 @@ class FilterPanel(QWidget):
         
         self.btn_remove.clicked.connect(self.remove_selected_filter)
         self.btn_clear.clicked.connect(self.clear_all_filters)
+
+    def retranslate_ui(self):
+        self.lbl_select_col.setText(tr("filter.select_col"))
+        self.btn_add_num.setText(tr("filter.apply_num"))
+        self.btn_sel_all.setText(tr("filter.sel_all"))
+        self.btn_desel_all.setText(tr("filter.desel_all"))
+        self.btn_add_cat.setText(tr("filter.apply_cat"))
+        self.lbl_start_date.setText(tr("filter.start_date"))
+        self.lbl_end_date.setText(tr("filter.end_date"))
+        self.btn_add_date.setText(tr("filter.apply_date"))
+        self.lbl_active.setText(tr("filter.active"))
+        self.btn_remove.setText(tr("filter.remove"))
+        self.btn_clear.setText(tr("filter.clear"))
+        self.refresh_active_filters_ui()
         
     def select_all_cat(self):
         for i in range(self.list_cat.count()):
@@ -191,7 +210,7 @@ class FilterPanel(QWidget):
             self.apply_all_filters()
         except ValueError:
             from PyQt6.QtWidgets import QMessageBox
-            QMessageBox.warning(self, "Invalid Input", "Please enter a valid number.")
+            QMessageBox.warning(self, tr("filter.invalid_title"), tr("filter.invalid_num"))
             
     def add_categorical_filter(self):
         col = self.combo_col.currentText()
@@ -241,9 +260,9 @@ class FilterPanel(QWidget):
             if f['type'] == 'numeric':
                 desc = f"{f['col']} {f['cond']} {f['val']}"
             elif f['type'] == 'date':
-                desc = f"{f['col']} from {f['start'].strftime('%Y-%m-%d')} to {f['end'].strftime('%Y-%m-%d')}"
+                desc = tr("filter.desc_date", col=f['col'], start=f['start'].strftime('%Y-%m-%d'), end=f['end'].strftime('%Y-%m-%d'))
             else:
-                desc = f"{f['col']} in ({len(f['val'])} selected)"
+                desc = tr("filter.desc_cat", col=f['col'], n=len(f['val']))
             self.list_active_filters.addItem(desc)
             
     def remove_selected_filter(self):

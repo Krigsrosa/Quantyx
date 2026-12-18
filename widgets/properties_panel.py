@@ -13,6 +13,7 @@ from widgets.axis_editor import AxisEditor
 from widgets.series_editor import SeriesEditor
 from widgets.plot_options_editor import PlotOptionsEditor
 from widgets.annotations_editor import AnnotationsEditor
+from utils.i18n import tr, combo_value, set_combo_by_value, populate_translated_combo
 
 
 class ColorPickerButton(QPushButton):
@@ -71,7 +72,8 @@ class PropertiesPanel(QWidget):
         self.w_theme = QWidget()
         theme_layout = QHBoxLayout(self.w_theme)
         theme_layout.setContentsMargins(0, 0, 0, 0)
-        theme_layout.addWidget(QLabel("Palette:"))
+        self.lbl_theme = QLabel("Palette:")
+        theme_layout.addWidget(self.lbl_theme)
         self.combo_theme = QComboBox()
         self.combo_theme.addItems(["viridis", "plasma", "inferno", "magma", "coolwarm"])
         self.combo_theme.setToolTip("Colormap palette for correlation heatmaps.")
@@ -89,6 +91,7 @@ class PropertiesPanel(QWidget):
         self.base_color_widget = QWidget()
         base_layout = QFormLayout(self.base_color_widget)
         base_layout.setContentsMargins(0, 0, 0, 0)
+        self._base_layout = base_layout
         base_layout.addRow("Base Plot Color:", self.color_base)
 
         self.combo_cat_palette = QComboBox()
@@ -98,6 +101,7 @@ class PropertiesPanel(QWidget):
         self.cat_palette_widget = QWidget()
         pal_layout = QFormLayout(self.cat_palette_widget)
         pal_layout.setContentsMargins(0, 0, 0, 0)
+        self._pal_layout = pal_layout
         pal_layout.addRow("Category palette:", self.combo_cat_palette)
         self.cat_palette_widget.hide()
 
@@ -298,6 +302,93 @@ class PropertiesPanel(QWidget):
         self.layout.addWidget(self.sec_annotations)
 
         self.layout.addStretch()
+        self.retranslate_ui()
+
+    def retranslate_ui(self):
+        def _lbl(form, field, key):
+            lbl = form.labelForField(field)
+            if lbl is not None:
+                lbl.setText(tr(key))
+
+        self.group_presets.setTitle(tr("props.preset.group"))
+        self.combo_preset.setToolTip(tr("props.preset.tip"))
+        self.btn_apply_preset.setText(tr("common.apply"))
+        self.btn_save_preset.setText(tr("common.save"))
+        self.btn_del_preset.setText(tr("common.delete"))
+        self.lbl_theme.setText(tr("props.palette"))
+        self.group_cat_colors.setTitle(tr("props.colors.group"))
+        _lbl(self._base_layout, self.color_base, "props.colors.base")
+        _lbl(self._pal_layout, self.combo_cat_palette, "props.colors.cat_palette")
+
+        self.sec_options.set_title(tr("props.sec.options"))
+        self.sec_text.set_title(tr("props.sec.text"))
+        self.sec_legend.set_title(tr("props.sec.legend"))
+        self.sec_color.set_title(tr("props.sec.color"))
+        self.sec_series.set_title(tr("props.sec.series"))
+        self.sec_x.set_title(tr("props.sec.x_axis"))
+        self.sec_y.set_title(tr("props.sec.y_axis"))
+        self.sec_y2.set_title(tr("props.sec.y2_axis"))
+        self.sec_annotations.set_title(tr("props.sec.annotations"))
+
+        # Boxplot checkboxes inside options_editor
+        self.chk_means.setText(tr("opts.bx.show_means"))
+        self.chk_q1.setText(tr("opts.bx.show_q1"))
+        self.chk_q3.setText(tr("opts.bx.show_q3"))
+        self.chk_xtable.setText(tr("opts.bx.show_xtable"))
+
+        # Text & Figure
+        _lbl(self.sec_text.form, self.edit_title, "props.title")
+        _lbl(self.sec_text.form, self.edit_xlabel, "props.xlabel")
+        _lbl(self.sec_text.form, self.edit_ylabel, "props.ylabel")
+        _lbl(self.sec_text.form, self.edit_subtitle, "props.subtitle")
+        _lbl(self.sec_text.form, self.edit_footnote, "props.footnote")
+        _lbl(self.sec_text.form, self.spin_title_size, "props.title_size")
+        _lbl(self.sec_text.form, self.combo_font, "props.font")
+        self.edit_title.setPlaceholderText(tr("common.auto"))
+        self.edit_xlabel.setPlaceholderText(tr("common.auto"))
+        self.edit_ylabel.setPlaceholderText(tr("common.auto"))
+        self.edit_subtitle.setPlaceholderText(tr("common.none"))
+        self.edit_footnote.setPlaceholderText(tr("common.none"))
+        self.spin_title_size.setSpecialValueText(tr("common.auto"))
+        self.chk_title_bold.setText(tr("props.title_bold"))
+        self.chk_bg.setText(tr("props.custom_bg"))
+        if self.combo_font.count() > 0:
+            self.combo_font.setItemData(0, "(default)")
+            self.combo_font.setItemText(0, tr("common.default"))
+
+        # Legend
+        self.chk_legend.setText(tr("props.legend.show"))
+        _lbl(self.sec_legend.form, self.combo_legend_pos, "props.legend.pos")
+        _lbl(self.sec_legend.form, self.spin_legend_size, "props.legend.size")
+        _lbl(self.sec_legend.form, self.spin_legend_cols, "props.legend.cols")
+        self.spin_legend_size.setSpecialValueText(tr("common.auto"))
+        self.chk_legend_frame.setText(tr("props.legend.frame"))
+        populate_translated_combo(self.combo_legend_pos, [(p, f"legend.{p}") for p in LEGEND_POSITIONS])
+
+        # Color scale
+        _lbl(self.sec_color.form, self.combo_color_mode, "props.color.mode")
+        _lbl(self.sec_color.form, self.combo_colormap, "props.color.colormap")
+        self.chk_cmap_reverse.setText(tr("props.color.reverse"))
+        _lbl(self.sec_color.form, self.edit_vmin, "props.color.vmin")
+        _lbl(self.sec_color.form, self.edit_vmax, "props.color.vmax")
+        _lbl(self.sec_color.form, self.edit_cbar_label, "props.color.label")
+        self.edit_vmin.setPlaceholderText(tr("common.auto"))
+        self.edit_vmax.setPlaceholderText(tr("common.auto"))
+        self.edit_cbar_label.setPlaceholderText(tr("props.color.label_ph"))
+        populate_translated_combo(self.combo_color_mode, [(m, f"color_mode.{m}") for m in COLOR_MODES])
+
+        # Y2
+        _lbl(self.sec_y2.form, self.edit_y2_label, "props.y2.label")
+        _lbl(self.sec_y2.form, self.color_y2, "props.y2.color")
+        _lbl(self.sec_y2.form, self.combo_y2_marker, "props.y2.marker")
+        _lbl(self.sec_y2.form, self.combo_y2_line, "props.y2.line_style")
+        self.edit_y2_label.setPlaceholderText(tr("common.auto"))
+        populate_translated_combo(self.combo_y2_line, [(s, f"lstyle.{s}") for s in GRID_STYLES])
+
+        # Sub-editors
+        for ed in (self.options_editor, self.x_editor, self.y_editor, self.y2_editor,
+                   self.series_editor, self.annotations_editor):
+            ed.retranslate_ui()
 
     @staticmethod
     def _make_check_color_row(chk, picker):
@@ -471,7 +562,7 @@ class PropertiesPanel(QWidget):
         cfg.footnote.text = self.edit_footnote.text().strip()
         cfg.title.font = FontStyle(size=float(self.spin_title_size.value()) or None,
                                    bold=self.chk_title_bold.isChecked())
-        family = self.combo_font.currentText()
+        family = combo_value(self.combo_font)
         cfg.figure.font_family = None if family == "(default)" else family
         cfg.figure.background = self.color_bg.color if self.chk_bg.isChecked() else None
         cfg.x_axis.label = self.edit_xlabel.text().strip()
@@ -483,12 +574,12 @@ class PropertiesPanel(QWidget):
         cfg.y2_axis.grid = False
         cfg.y2_color = self.color_y2.color
         cfg.y2_style.marker = self.combo_y2_marker.currentText()
-        cfg.y2_style.line_style = self.combo_y2_line.currentText()
+        cfg.y2_style.line_style = combo_value(self.combo_y2_line)
         self.series_editor.apply_to(cfg)
         cfg.annotations = self.annotations_editor.get_annotations()
         cfg.options = self.options_editor.get_options(cfg.kind)
         cc = cfg.color
-        cc.mode = self.combo_color_mode.currentText()
+        cc.mode = combo_value(self.combo_color_mode)
         cc.colormap = self.combo_colormap.currentText()
         cc.reverse = self.chk_cmap_reverse.isChecked()
         cc.vmin = self._float_or_none(self.edit_vmin.text())
@@ -496,7 +587,7 @@ class PropertiesPanel(QWidget):
         cc.label = self.edit_cbar_label.text().strip()
         lg = cfg.legend
         lg.show = self.chk_legend.isChecked()
-        lg.position = self.combo_legend_pos.currentText()
+        lg.position = combo_value(self.combo_legend_pos)
         lg.font_size = float(self.spin_legend_size.value()) or None
         lg.columns = self.spin_legend_cols.value()
         lg.frame = self.chk_legend_frame.isChecked()
@@ -533,7 +624,7 @@ class PropertiesPanel(QWidget):
         self.color_y2.color = cfg.y2_color
         self.color_y2.update_style()
         self.combo_y2_marker.setCurrentText(cfg.y2_style.marker)
-        self.combo_y2_line.setCurrentText(cfg.y2_style.line_style)
+        set_combo_by_value(self.combo_y2_line, cfg.y2_style.line_style)
         for w in y2_widgets:
             w.blockSignals(False)
         self.y2_editor.load(cfg.y2_axis)
@@ -545,7 +636,7 @@ class PropertiesPanel(QWidget):
                          self.edit_vmin, self.edit_vmax, self.edit_cbar_label]
         for w in color_widgets:
             w.blockSignals(True)
-        self.combo_color_mode.setCurrentText(cfg.color.mode)
+        set_combo_by_value(self.combo_color_mode, cfg.color.mode)
         self.combo_colormap.setCurrentText(cfg.color.colormap)
         self.chk_cmap_reverse.setChecked(cfg.color.reverse)
         self.edit_vmin.setText("" if cfg.color.vmin is None else f"{cfg.color.vmin:g}")
@@ -559,7 +650,7 @@ class PropertiesPanel(QWidget):
         for w in legend_widgets:
             w.blockSignals(True)
         self.chk_legend.setChecked(cfg.legend.show)
-        self.combo_legend_pos.setCurrentText(cfg.legend.position)
+        set_combo_by_value(self.combo_legend_pos, cfg.legend.position)
         self.spin_legend_size.setValue(int(cfg.legend.font_size or 0))
         self.spin_legend_cols.setValue(cfg.legend.columns)
         self.chk_legend_frame.setChecked(cfg.legend.frame)

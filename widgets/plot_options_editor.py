@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QStackedWidget, QFormLayout, 
 
 from plots.style import MARKERS, GRID_STYLES
 from plots.stats_overlays import TRENDLINE_TYPES
+from utils.i18n import tr, combo_value, set_combo_by_value
 
 SCATTER_MARKERS = [m for m in MARKERS if m != "none"]
 WHISKER_MODES = ("1.5*IQR", "min-max", "p5-p95", "p10-p90")
@@ -61,6 +62,81 @@ class PlotOptionsEditor(QWidget):
         for page in self._pages.values():
             self.stack.addWidget(page)
         self.set_kind("scatter")
+        self.retranslate_ui()
+
+    def retranslate_ui(self):
+        def _lbl(page_key, field, tr_key):
+            lbl = self._pages[page_key].layout().labelForField(field)
+            if lbl is not None:
+                lbl.setText(tr(tr_key))
+
+        # Scatter
+        _lbl("scatter", self.sc_point_size, "opts.sc.point_size")
+        _lbl("scatter", self.sc_size_col, "opts.sc.size_by")
+        _lbl("scatter", self.sc_size_min, "opts.sc.size_min")
+        _lbl("scatter", self.sc_size_max, "opts.sc.size_max")
+        _lbl("scatter", self.sc_marker, "opts.sc.marker")
+        _lbl("scatter", self.sc_alpha, "opts.sc.opacity")
+        self.sc_edge.setText(tr("opts.sc.edge"))
+        _lbl("scatter", self.sc_jitter_x, "opts.sc.jitter_x")
+        _lbl("scatter", self.sc_jitter_y, "opts.sc.jitter_y")
+        _lbl("scatter", self.sc_label_col, "opts.sc.labels")
+        _lbl("scatter", self.sc_trend, "opts.sc.trendline")
+        self.sc_trend_group.setText(tr("opts.sc.trend_group"))
+        self.sc_trend_ci.setText(tr("opts.sc.trend_ci"))
+        self.sc_ellipse.setText(tr("opts.sc.ellipse"))
+        for cmb in (self.sc_size_col, self.sc_label_col):
+            if cmb.count() > 0 and (cmb.itemData(0) == "None" or cmb.itemText(0) == "None"):
+                cmb.setItemData(0, "None")
+                cmb.setItemText(0, tr("common.none"))
+
+        # Boxplot
+        _lbl("box", self.bx_whisker, "opts.bx.whiskers")
+        _lbl("box", self.bx_width, "opts.bx.width")
+        _lbl("box", self.bx_sort, "opts.bx.sort")
+        self.bx_mean_marker.setText(tr("opts.bx.mean_marker"))
+        self.bx_connect_means.setText(tr("opts.bx.connect_means"))
+        self.bx_points.setText(tr("opts.bx.points"))
+        self.bx_outliers.setText(tr("opts.bx.outliers"))
+        self.bx_show_n.setText(tr("opts.bx.show_n"))
+        self.bx_horizontal.setText(tr("opts.bx.horizontal"))
+
+        # Bar
+        _lbl("bar", self.br_agg, "opts.br.agg")
+        _lbl("bar", self.br_err, "opts.br.err")
+        _lbl("bar", self.br_mode, "opts.br.mode")
+        _lbl("bar", self.br_sort, "opts.br.sort")
+        _lbl("bar", self.br_width, "opts.br.width")
+        self.br_values.setText(tr("opts.br.values"))
+        self.br_horizontal.setText(tr("opts.br.horizontal"))
+
+        # Histogram
+        _lbl("hist", self.hs_method, "opts.hs.method")
+        _lbl("hist", self.hs_bins, "opts.hs.bins")
+        _lbl("hist", self.hs_norm, "opts.hs.norm")
+        _lbl("hist", self.hs_fit, "opts.hs.fit")
+        _lbl("hist", self.hs_mode, "opts.hs.mode")
+        _lbl("hist", self.hs_alpha, "opts.hs.opacity")
+        self.hs_edge.setText(tr("opts.hs.edge"))
+        self.hs_cap.setText(tr("opts.hs.cap"))
+        _lbl("hist", self.hs_lsl, "opts.hs.lsl")
+        self.hs_lsl.setPlaceholderText(tr("opts.hs.lsl_ph"))
+        _lbl("hist", self.hs_target, "opts.hs.target")
+        self.hs_target.setPlaceholderText(tr("opts.hs.target_ph"))
+        _lbl("hist", self.hs_usl, "opts.hs.usl")
+        self.hs_usl.setPlaceholderText(tr("opts.hs.usl_ph"))
+        self.hs_shade.setText(tr("opts.hs.shade"))
+
+        # Line
+        _lbl("line", self.ln_agg, "opts.ln.agg")
+        _lbl("line", self.ln_band, "opts.ln.band")
+        _lbl("line", self.ln_mode, "opts.ln.mode")
+        _lbl("line", self.ln_rolling, "opts.ln.rolling")
+        self.ln_rolling.setSpecialValueText(tr("common.off"))
+        _lbl("line", self.ln_style, "opts.ln.style")
+        _lbl("line", self.ln_width, "opts.ln.width")
+        _lbl("line", self.ln_marker, "opts.ln.marker")
+        self.ln_extrema.setText(tr("opts.ln.extrema"))
 
     def _emit(self, *_):
         if not self._building:
@@ -248,13 +324,11 @@ class PlotOptionsEditor(QWidget):
     def set_columns(self, all_cols, num_cols):
         self._building = True
         for combo, cols in ((self.sc_size_col, num_cols), (self.sc_label_col, all_cols)):
-            curr = combo.currentText()
+            curr = combo_value(combo)
             combo.clear()
-            combo.addItem("None")
+            combo.addItem(tr("common.none"), "None")
             combo.addItems(list(cols))
-            idx = combo.findText(curr)
-            if idx >= 0:
-                combo.setCurrentIndex(idx)
+            set_combo_by_value(combo, curr)
         self._building = False
 
     def get_options(self, kind: str | None = None) -> dict:
@@ -266,7 +340,7 @@ class PlotOptionsEditor(QWidget):
     def _read_options(self, k: str) -> dict:
         if k == "scatter":
             return {
-                "size_col": self.sc_size_col.currentText(),
+                "size_col": combo_value(self.sc_size_col),
                 "size_min": self.sc_size_min.value(),
                 "size_max": self.sc_size_max.value(),
                 "marker": self.sc_marker.currentText(),
@@ -274,7 +348,7 @@ class PlotOptionsEditor(QWidget):
                 "edge": self.sc_edge.isChecked(),
                 "jitter_x": self.sc_jitter_x.value(),
                 "jitter_y": self.sc_jitter_y.value(),
-                "label_col": self.sc_label_col.currentText(),
+                "label_col": combo_value(self.sc_label_col),
                 "trendline": self.sc_trend.currentText(),
                 "trend_per_group": self.sc_trend_group.isChecked(),
                 "trend_ci": self.sc_trend_ci.isChecked(),
@@ -395,6 +469,4 @@ class PlotOptionsEditor(QWidget):
 
     @staticmethod
     def _set_combo(combo: QComboBox, value: str):
-        idx = combo.findText(str(value))
-        if idx >= 0:
-            combo.setCurrentIndex(idx)
+        set_combo_by_value(combo, str(value))

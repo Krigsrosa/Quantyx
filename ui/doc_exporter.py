@@ -9,6 +9,7 @@ from PyQt6.QtGui import QTextDocument
 from PyQt6.QtPrintSupport import QPrinter
 from ui.help_content import get_all_topics
 from utils.version import __version__
+from utils.i18n import tr
 
 def build_full_html_document(is_dark=False):
     """
@@ -164,7 +165,7 @@ def export_to_pdf(parent_widget=None):
     """
     file_name, _ = QFileDialog.getSaveFileName(
         parent_widget,
-        "Export User Guide to PDF",
+        tr("doc.export_pdf"),
         f"Quantyx_User_Guide_v{__version__}.pdf",
         "PDF Files (*.pdf)"
     )
@@ -198,15 +199,15 @@ def export_to_pdf(parent_widget=None):
         if parent_widget:
             QMessageBox.information(
                 parent_widget,
-                "Export Completed",
-                f"The User Guide has been successfully exported to PDF:\n\n{file_name}"
+                tr("doc.export_done"),
+                tr("doc.pdf_ok", file=file_name)
             )
     except Exception as e:
         if parent_widget:
             QMessageBox.critical(
                 parent_widget,
-                "PDF Export Error",
-                f"An error occurred while generating the PDF document:\n{str(e)}"
+                tr("doc.pdf_err"),
+                f"{str(e)}"
             )
 
 
@@ -216,7 +217,7 @@ def export_to_docx(parent_widget=None):
     """
     file_name, _ = QFileDialog.getSaveFileName(
         parent_widget,
-        "Export User Guide to Word",
+        tr("doc.export_docx"),
         f"Quantyx_User_Guide_v{__version__}.docx",
         "Word Documents (*.docx)"
     )
@@ -351,13 +352,13 @@ def export_to_docx(parent_widget=None):
         if parent_widget:
             QMessageBox.information(
                 parent_widget,
-                "Export Completed",
-                f"The User Guide has been successfully exported to Word (.docx):\n\n{file_name}"
+                tr("doc.export_done"),
+                tr("doc.docx_ok", file=file_name)
             )
     except Exception as e:
         if parent_widget:
             QMessageBox.critical(
                 parent_widget,
-                "DOCX Export Error",
-                f"An error occurred while generating the Word document:\n{str(e)}"
+                tr("doc.docx_err"),
+                f"{str(e)}"
             )
