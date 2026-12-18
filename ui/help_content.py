@@ -260,110 +260,118 @@ TOPICS = [
     },
     {
         "id": "plots",
-        "title": "8. Data Visualization & Statistical Plot Tools",
+        "title": "8. Data Visualization, Quality & Statistical Plot Tools",
         "category": "Visualization",
-        "keywords": ["plots", "scatter", "histogram", "boxplot", "bar plot", "line plot", "parallel coordinates", "correlation", "regression"],
-        "summary": "Comprehensive guide to all 7 exploratory plot types, statistical computations, and interactive features.",
+        "keywords": ["plots", "scatter", "histogram", "boxplot", "bar plot", "line plot", "parallel coordinates", "correlation", "regression", "control chart", "imr", "probability plot", "capability", "cpk", "facets", "panel by", "y2"],
+        "summary": "Comprehensive guide to all 9 exploratory and Minitab-style quality plot types, facets, secondary Y axis, and interactive features.",
         "content_html": r"""
-<h2>8. Data Visualization & Statistical Plot Tools</h2>
-<p>Quantyx provides 7 hardware-accelerated plot types in the central exploration tab widget. Remember to click <b>Update Plot</b> to render or refresh graphs with selected variables.</p>
+<h2>8. Data Visualization, Quality & Statistical Plot Tools</h2>
+<p>Quantyx provides 9 hardware-accelerated plot types in the central exploration tab widget, built on PyQtGraph for smooth interaction with large datasets. Click <b>Update Plot</b> to render or refresh graphs with selected variables.</p>
+
+<p><b>Cross-Plot Features (Variables Dock):</b></p>
+<ul>
+    <li><b>Panel by (Facets):</b> Splits Scatter, Histogram, Boxplot, Bar Plot, and Line Plot into a grid of small multiples (up to 16 panels) with synchronized X and Y axes.</li>
+    <li><b>Y2 Axis (Secondary):</b> Available on Scatter and Line plots to overlay a second numeric variable on an independent right-hand axis with dedicated styling and automatic legend entries.</li>
+    <li><b>Color by & Color Rule:</b> Group by a categorical column, apply a continuous colormap + colorbar on numeric columns (Scatter), or evaluate a Boolean Pandas expression (e.g. <code>TS &gt; 1000</code>).</li>
+</ul>
 
 <h3>1. Scatter Plot</h3>
 <ul>
-    <li><b>Purpose:</b> Analyze relationships, distributions, and correlations between two continuous variables.</li>
-    <li><b>Configuration:</b> Select variables in <code>X Axis</code> and <code>Y Axis</code>.</li>
-    <li><b>Color by:</b> Choose a categorical column to group points with automatic legend generation.</li>
-    <li><b>Linear Regression:</b> Toggle <code>Linear Regression (Scatter)</code> in Plot Properties to calculate ordinary least squares ($y = ax + b$). Displays the fitted line, analytical formula, and $R^2$ in the title.</li>
-    <li><b>Horizontal Limits:</b> Add dashed upper and lower specification limit lines with custom colors.</li>
+    <li><b>Purpose:</b> Analyze relationships, clusters, and trends between two continuous variables.</li>
+    <li><b>Bubble Size, Jitter & Labels:</b> Map a numeric column to marker size (<code>Size by</code> with min/max px), add deterministic <code>Jitter X/Y</code>, customize marker shape, opacity, outline, and display point labels from any column.</li>
+    <li><b>Continuous Colorbar & Discrete Series:</b> Numeric <code>Color by</code> columns automatically switch to a continuous colormap with a right-hand colorbar (configurable in <code>Color scale (Scatter)</code>); categorical columns generate per-series controls.</li>
+    <li><b>Trendlines & Confidence Ellipses:</b> Fit <code>linear</code>, <code>poly2</code>, <code>poly3</code>, <code>exp</code>, <code>log</code>, <code>power</code>, or <code>moving_avg</code> trendlines (globally or per group) with optional <b>95% confidence bands</b>, equation + $R^2$ in the title, and <b>95% confidence ellipses</b>.</li>
+    <li><b>Table Link:</b> Clicking a point highlights and scrolls to its exact row in the bottom <b>Data View</b> table.</li>
 </ul>
 
-<h3>2. Histogram & Descriptive Statistics</h3>
+<h3>2. Histogram, Distribution Fit & Process Capability (Minitab Style)</h3>
 <ul>
-    <li><b>Purpose:</b> Assess frequency distributions, normality, skewness, and modality.</li>
-    <li><b>Numeric Data:</b> Automatic bin calculation via NumPy with optional semitransparent category overlays via <code>Color by</code>.</li>
-    <li><b>Categorical Data:</b> Generates categorical frequency bar charts.</li>
-    <li><b>Integrated Statistics Panel:</b> Right-hand text panel automatically computes:
-        <ul>
-            <li><b>Numeric:</b> Count, Nulls, Mean, Median, Std Dev, Min, Q1, Q3, Max, Skewness, and Kurtosis.</li>
-            <li><b>Categorical:</b> Count, Nulls, Unique Count, Mode (Top Value), Frequency, and Top 10 breakdown table.</li>
-        </ul>
-    </li>
+    <li><b>Purpose:</b> Assess frequency distributions, normality, skewness, and engineering capability.</li>
+    <li><b>Binning & Scales:</b> Choose <code>auto</code>, <code>sturges</code>, <code>fd</code>, <code>scott</code>, or a fixed bin count (with shared bin edges across groups). Switch Y scale between <code>count</code>, <code>percent</code>, <code>density</code>, and <code>cumulative</code>.</li>
+    <li><b>Curve Fits & Hue Layouts:</b> Overlay <code>normal</code> or <code>kde</code> curves; display multi-group histograms as <code>overlay</code>, <code>stacked</code>, or <code>dodged</code>.</li>
+    <li><b>Process Capability (Cp, Cpk, Pp, Ppk, Cpm):</b> Enter <code>LSL</code>, <code>USL</code>, and optional <code>Target</code> in <b>Plot Options</b> to compute Minitab-style capability indices, % in spec, and observed/expected PPM — shown both in a plot summary box and in the right-hand statistics table, with optional shaded spec region.</li>
 </ul>
 
-<h3>3. Boxplot (Minitab Style Nested Grouping)</h3>
+<h3>3. Boxplot (Minitab Style)</h3>
 <ul>
-    <li><b>Purpose:</b> Inspect median, interquartile range (IQR), and Tukey outliers ($1.5 \times IQR$).</li>
-    <li><b>Statistical Annotations:</b> Toggle <code>Show Means</code>, <code>Show Q1</code>, and <code>Show Q3</code> on the boxes with custom colors.</li>
-    <li><b>X-Axis Data Table (Minitab Style):</b> Enable <code>Show X-Axis Data Table</code> in Plot Properties and check multiple variables in <code>All Variables</code>. Quantyx builds a nested hierarchical table under the X-axis aligned with each group.</li>
+    <li><b>Purpose:</b> Compare medians, spread, means, and outliers across groups.</li>
+    <li><b>Customization:</b> Select whisker rules (<code>1.5*IQR</code>, <code>min-max</code>, <code>p5-p95</code>, <code>p10-p90</code>), adjust box width, sort groups (by median, mean, or name), flip to <b>Horizontal</b>, overlay jittered individual points, show diamond mean markers and connecting mean lines, display group sample size (<code>n</code>), and toggle <code>Show Means</code>, <code>Show Q1</code>, <code>Show Q3</code>.</li>
+    <li><b>X-Axis Data Table:</b> Enable <code>Show X-Axis Data Table</code> in <b>Plot Options</b> and check multiple variables in <code>All Variables</code> to build a nested hierarchical category table under the X-axis.</li>
 </ul>
 
 <h3>4. Bar Plot</h3>
 <ul>
-    <li><b>Purpose:</b> Compare aggregated statistics across discrete categories.</li>
-    <li><b>Operation:</b> Select a categorical column in <code>X Axis</code>. If <code>Y Axis</code> is empty, counts occurrences. If a numeric column is selected in <code>Y Axis</code>, computes group means.</li>
-    <li><b>Sub-grouping:</b> Select a variable in <code>Color by</code> to display grouped side-by-side bars with legends.</li>
+    <li><b>Purpose:</b> Compare aggregated metrics across discrete categories.</li>
+    <li><b>Aggregations & Error Bars:</b> Aggregate by <code>mean</code>, <code>median</code>, <code>sum</code>, <code>count</code>, <code>min</code>, <code>max</code>, or <code>std</code>, with optional error bars (<code>sd</code>, <code>sem</code>, <code>ci95</code>, <code>minmax</code>).</li>
+    <li><b>Layouts & Labels:</b> Choose <code>grouped</code>, <code>stacked</code>, or <code>stacked_100</code> (%) layouts, sort by value or name, switch to <b>Horizontal</b>, adjust bar width, and toggle numeric value labels.</li>
 </ul>
 
 <h3>5. Line Plot (Time Series & Trends)</h3>
 <ul>
-    <li><b>Purpose:</b> Monitor continuous trends and time series processes.</li>
-    <li><b>Datetime Support:</b> Automatically detects date columns, sorts chronologically, and displays formatted <code>YYYY-MM-DD</code> tick strings.</li>
-    <li><b>Multi-Series:</b> Group lines by category using <code>Color by</code>.</li>
+    <li><b>Purpose:</b> Monitor continuous trends and time-series processes.</li>
+    <li><b>Datetime & Categorical X:</b> Automatically parses date columns with customizable <code>strftime</code> tick formats, and also supports categorical X axes.</li>
+    <li><b>Modes, Aggregation & Bands:</b> Switch between <code>line</code>, <code>step</code>, and <code>area</code> modes; aggregate duplicate X values (<code>mean</code>, <code>median</code>, <code>sum</code>) with shaded spread bands (<code>sd</code>, <code>minmax</code>, <code>ci95</code>); overlay a configurable moving average; and highlight <b>Min/Max</b> extrema.</li>
 </ul>
 
 <h3>6. Parallel Coordinates</h3>
 <ul>
     <li><b>Purpose:</b> Visualize high-dimensional relationships across dozens of continuous variables simultaneously.</li>
     <li><b>Operation:</b> Check multiple numeric columns in <code>All Variables</code> and click <code>Update Plot</code>.</li>
-    <li><b>Normalized Axes:</b> Each variable is normalized [0, 1] on vertical parallel axes showing original min, mid, and max ticks.</li>
-    <li><b>Advanced Interactivity:</b>
-        <ul>
-            <li><b>Click Line:</b> Highlights the selected line in red and displays its exact numeric values across all axes at the top.</li>
-            <li><b>Drag to Select (Box Select):</b> Click and drag a yellow selection box over axes. All lines passing through the rectangle are highlighted in red with total count displayed.</li>
-        </ul>
-    </li>
+    <li><b>Advanced Interactivity:</b> <b>Click</b> any line to inspect its profile, or <b>drag a selection box</b> across axes to highlight all matching records.</li>
 </ul>
 
 <h3>7. Correlation Matrix</h3>
 <ul>
-    <li><b>Purpose:</b> Compute pairwise Pearson linear correlation coefficients.</li>
-    <li><b>Operation:</b> Check 2 or more numeric variables in <code>All Variables</code> and click <code>Update Plot</code>.</li>
-    <li><b>Heatmap:</b> Color-coded matrix with selectable palettes (viridis, plasma, inferno, magma, coolwarm). Each cell displays its numeric value (-1.0 to +1.0) with dynamic black/white text contrast.</li>
+    <li><b>Purpose:</b> Compute pairwise Pearson linear correlation coefficients with selectable colormaps and dynamic text contrast.</li>
+</ul>
+
+<h3>8. Control Chart (I-MR)</h3>
+<ul>
+    <li><b>Purpose:</b> Statistical Process Control (SPC) for individual continuous observations using Minitab constants ($E_2 = 2.660$, $D_4 = 3.267$, $D_3 = 0$).</li>
+    <li><b>Synchronized Charts:</b> Displays the <b>Individuals (I)</b> chart on top and the <b>Moving Range (MR)</b> chart below with linked X-axis zoom/pan, labeled <code>UCL</code>, <code>CL</code>, and <code>LCL</code> lines, and red square highlights on out-of-control points.</li>
+</ul>
+
+<h3>9. Probability Plot (Normal)</h3>
+<ul>
+    <li><b>Purpose:</b> Assess normality of a continuous variable on a probit percent scale (0.1% to 99.9%) using Benard's median ranks.</li>
+    <li><b>Diagnostics:</b> Renders the fitted normal reference line, 95% confidence curves, and a Minitab-style summary box reporting <code>Mean</code>, <code>StDev</code>, <code>N</code>, the <b>Anderson-Darling (AD)</b> statistic, and its <b>P-Value</b>.</li>
 </ul>
 """
     },
     {
         "id": "properties",
-        "title": "9. Plot Customization, Limit Lines & Aesthetics",
+        "title": "9. Plot Customization, Style Presets, Annotations & Interactivity",
         "category": "Visualization",
-        "keywords": ["properties", "plot properties", "title", "labels", "limits", "colors", "palette", "point size", "decimals"],
-        "summary": "Configuring titles, axis labels, upper/lower specification lines, point sizes, and palettes.",
+        "keywords": ["properties", "plot properties", "title", "labels", "limits", "colors", "palette", "point size", "decimals", "presets", "minitab", "excel", "tableau", "legend", "annotations", "crosshair", "undo", "redo", "export"],
+        "summary": "Professional plot customization: collapsible sections, per-series styling, style presets, unlimited annotations, crosshair, double-click formatting, and Undo/Redo.",
         "content_html": r"""
-<h2>9. Plot Customization, Limit Lines & Aesthetics</h2>
-<p>The <b>Plot Properties</b> dock (right sidebar) provides fine-grained visual and metrological formatting controls.</p>
+<h2>9. Plot Customization, Style Presets, Annotations & Interactivity</h2>
+<p>The <b>Plot Properties</b> dock (right sidebar) organizes all visual and statistical settings into collapsible sections. Each plot type retains its own independent style configuration when switching tabs, and styles are automatically saved inside <code>.quantyx</code> project files.</p>
 
-<h3>Labels & Titles</h3>
+<h3>Style Presets (Local Library)</h3>
 <ul>
-    <li><b>Title:</b> Custom chart title (leave empty for automatic generation).</li>
-    <li><b>X Axis / Y Axis:</b> Override default horizontal and vertical axis labels.</li>
+    <li>Choose from 6 built-in presets: <code>Default</code>, <code>Minitab</code>, <code>Excel</code>, <code>Tableau</code>, <code>Publication (Print)</code>, and <code>Dark Presentation</code>, then click <b>Apply</b> (preserves your titles, axis labels, plot options, and annotations).</li>
+    <li>Click <b>Save...</b> to store your current style locally in <code>%APPDATA%\Quantyx\styles\</code>, and <b>Del</b> to remove custom presets.</li>
 </ul>
 
-<h3>Limits & Numbers</h3>
+<h3>Collapsible Sections in Plot Properties</h3>
 <ul>
-    <li><b>Horizontal Upper Limit:</b> Enter a numeric value (e.g. <code>980</code>) and select a color to draw a dashed upper specification line.</li>
-    <li><b>Horizontal Lower Limit:</b> Enter a numeric value (e.g. <code>720</code>) and select a color to draw a dashed lower specification line.</li>
-    <li><b>Decimals X / Decimals Y:</b> Specify decimal precision (0 to 10) on axis ticks.</li>
-    <li><b>Boxplot Annotations:</b> Toggle checkboxes and color pickers for Means, Q1, and Q3.</li>
-    <li><b>Show X-Axis Data Table:</b> Enable the nested Minitab-style data table for multi-variable Boxplots.</li>
+    <li><b>Plot Colors:</b> Set a base color for single-series plots, or choose from 7 qualitative palettes (including colorblind-safe <b>Okabe-Ito</b> and <b>Minitab</b>) plus per-category color pickers when <code>Color by</code> is active.</li>
+    <li><b>Plot Options:</b> Adapts automatically to the active plot (e.g. <code>Point size</code>, bubble size, jitter, trendlines and ellipses on Scatter; whiskers, horizontal, points, Means/Q1/Q3/X-Table on Boxplot; aggregations, error bars, stacked/100% on Bar; binning, Normal/KDE fit, LSL/Target/USL and Cp/Cpk on Histogram; step/area, rolling average and bands on Line).</li>
+    <li><b>Text &amp; Figure (advanced):</b> Configure <code>Title</code>, <code>X Axis</code>, <code>Y Axis</code>, <code>Subtitle</code>, <code>Footnote</code>, title font size/bold, global font family, and custom background color (with automatic light/dark text contrast).</li>
+    <li><b>Legend:</b> Toggle visibility, pick one of 4 corner positions, adjust font size, column count, and frame border.</li>
+    <li><b>Color scale (Scatter):</b> Control continuous vs. categorical color mode (<code>auto</code>, <code>categorical</code>, <code>continuous</code>), 10 colormaps, reversal, <code>vmin</code>/<code>vmax</code>, and colorbar label.</li>
+    <li><b>Series (Color by):</b> Per-category table to show/hide series, rename legend labels, customize marker shape/size, line style/width, opacity, and reorder categories with <b>Up / Down</b>.</li>
+    <li><b>X Axis / Y Axis (advanced) &amp; Y2 Axis (secondary):</b> Independent <code>Show Grid</code>, <code>Decimals</code>, manual <code>Min</code>/<code>Max</code>, <code>linear</code>/<code>log</code> scale (Scatter &amp; Line), axis reversal, tick formatting (<code>fixed</code>, <code>sci</code>, <code>percent</code>, <code>thousands</code>, <code>date</code>), date <code>strftime</code> pattern, X tick label rotation, major tick step, minor ticks/grid, grid opacity/style, and font sizes.</li>
+    <li><b>References &amp; Annotations:</b> Add unlimited horizontal/vertical reference lines with labels, shaded regions/bands (with opacity), and boxed text notes.</li>
 </ul>
 
-<h3>Aesthetics & Palettes</h3>
+<h3>Interactive Toolbar &amp; Shortcuts</h3>
 <ul>
-    <li><b>Point Size:</b> Adjust scatter point diameter from 1 to 50 pixels.</li>
-    <li><b>Linear Regression (Scatter):</b> Toggle least squares regression line on scatter plots.</li>
-    <li><b>Palette:</b> Colormap for heatmaps and correlation matrices (viridis, plasma, inferno, magma, coolwarm).</li>
-    <li><b>Base Plot Color:</b> Default color picker for single-series charts.</li>
-    <li><b>Categorical Plot Colors:</b> When <code>Color by</code> is active, dynamic color pickers are generated for each unique category.</li>
+    <li><b>Crosshair:</b> Toggle interactive crosshair lines and floating coordinate/point readout on the active plot.</li>
+    <li><b>Reset View:</b> Restore automatic zoom/pan bounds.</li>
+    <li><b>Double-Click to Format:</b> Double-click a plot's title, X axis, Y axis, Y2 axis, legend, or data area (or use the right-click context menu) to jump directly to the matching section in <b>Plot Properties</b>.</li>
+    <li><b>Undo / Redo Style:</b> Revert or re-apply up to 50 style changes per plot via the toolbar or <code>Ctrl+Z</code> / <code>Ctrl+Y</code>.</li>
 </ul>
 """
     },
@@ -718,6 +726,13 @@ TOPICS = [
     <li>Quantyx loads the template, finds blank slide layouts, and inserts each image centered with 0.5-inch margins.</li>
 </ol>
 
+<h3>Publication-Quality Export (Matplotlib) &amp; Clipboard</h3>
+<ul>
+    <li><b>File -&gt; Export Plot (Publication PNG/SVG/PDF)...:</b> Renders the active standard plot (including facets, colorbar, Y2 axis, trendlines, capability box, and annotations) via Matplotlib with customizable width/height (<code>cm</code> or <code>inches</code>), DPI (<code>150</code>, <code>300</code>, <code>600</code>), vector <code>SVG</code>/<code>PDF</code> output, and optional transparent background.</li>
+    <li><b>File -&gt; Copy Plot to Clipboard (<code>Ctrl+Shift+C</code>):</b> Copies a crisp high-resolution image directly to the clipboard for pasting into Word, PowerPoint, or emails.</li>
+    <li><b>300 DPI PowerPoint Snapshots:</b> Clicking <b>📸 Add Current Plot to Presentation</b> automatically uses the 300 DPI Matplotlib renderer for the 5 standard plot types to produce sharp widescreen slides.</li>
+</ul>
+
 <h3>Template Center</h3>
 <ul>
     <li>Access <b>Settings -> Template Center...</b> to manage company presentation templates.</li>
@@ -853,10 +868,10 @@ TOPICS = [
     <tr><td><b>Learning Rate ($\eta$)</b></td><td>ML Settings</td><td>Shrinkage factor per boosting step in XGBoost.</td><td>0.01 to 0.2 (default: 0.1)</td><td>0.05 for refined models with 200 trees.</td></tr>
     <tr><td><b>K (Neighbors / Clusters)</b></td><td>ML Settings</td><td>Number of nearest neighbors (KNN) or cluster count (K-Means).</td><td>3 to 15 (default: 3)</td><td>K=5 in KNN smooths random variance.</td></tr>
     <tr><td><b>Color Rule</b></td><td>Variables Dock</td><td>Boolean mathematical expression evaluated via Pandas eval for conditional point coloring.</td><td>Valid Pandas expression</td><td><code>Temperature > 100 and Pressure < 5</code></td></tr>
-    <tr><td><b>Horizontal Upper Limit</b></td><td>Plot Properties</td><td>Draws a dashed horizontal line at the upper engineering specification.</td><td>Any real number</td><td><code>950.0</code> for Upper Specification Limit (USL).</td></tr>
-    <tr><td><b>Horizontal Lower Limit</b></td><td>Plot Properties</td><td>Draws a dashed horizontal line at the lower engineering specification.</td><td>Any real number</td><td><code>700.0</code> for Lower Specification Limit (LSL).</td></tr>
-    <tr><td><b>Point Size</b></td><td>Plot Properties</td><td>Pixel diameter of scatter and PCA points.</td><td>2 to 10 (default: 5)</td><td>3 for large datasets; 8 for small sets.</td></tr>
-    <tr><td><b>Decimals X / Y</b></td><td>Plot Properties</td><td>Number of decimal places displayed on numeric axis ticks.</td><td>0 to 4 (default: 0 or 2)</td><td>2 decimals for voltage readings (e.g. 220.45).</td></tr>
+    <tr><td><b>References &amp; Annotations</b></td><td>Plot Properties</td><td>Adds unlimited horizontal/vertical reference lines, shaded regions (e.g. LSL–USL), and boxed text notes.</td><td>Any real number</td><td>Horizontal line at <code>950.0</code> labeled <code>USL</code>.</td></tr>
+    <tr><td><b>LSL / Target / USL</b></td><td>Plot Options (Histogram)</td><td>Engineering specification limits used to draw vertical limit lines and compute Minitab Cp/Cpk/Pp/Ppk/Cpm indices.</td><td>Any real number</td><td><code>LSL=44</code>, <code>Target=50</code>, <code>USL=56</code>.</td></tr>
+    <tr><td><b>Point Size</b></td><td>Plot Options (Scatter)</td><td>Pixel diameter of scatter points.</td><td>2 to 10 (default: 5)</td><td>3 for large datasets; 8 for small sets.</td></tr>
+    <tr><td><b>Decimals / Show Grid</b></td><td>X / Y Axis (advanced)</td><td>Decimal precision (0 to 10) and grid toggle per axis, plus min/max, log scale, tick format and label rotation.</td><td>0 to 4 (default: 0 or 2)</td><td>2 decimals for voltage readings (e.g. 220.45).</td></tr>
     <tr><td><b>Missing Value Imputation</b></td><td>Preprocessing</td><td>Strategy to replace NaNs in numeric columns.</td><td>Mean, Median, Mode, KNN</td><td>Median for skewed columns or datasets with outliers.</td></tr>
     <tr><td><b>Scaling Method</b></td><td>Preprocessing</td><td>Normalization transformation to equalize variable magnitudes.</td><td>MinMax [0, 1] or Standard ($\mu=0, \sigma=1$)</td><td>StandardScaler for linear models/XGBoost; MinMax for KNN.</td></tr>
     <tr><td><b>Server Hostname</b></td><td>SQL Dialog</td><td>Databricks workspace hostname URL.</td><td>Valid workspace URL</td><td><code>adb-123456789.azuredatabricks.net</code></td></tr>

@@ -18,28 +18,34 @@ Developed with Python, **PyQt6**, and **PyQtGraph**, Quantyx delivers fast visua
 *   **Data Scaling:** Normalize numeric features using MinMaxScaler or StandardScaler.
 *   **Outlier Management:** Manually remove noisy data points directly from interactive scatter plots, or use the **Auto Detect Outliers** tool (powered by *Isolation Forest*) to automatically clean anomalies.
 
-### 📊 High-Performance Visualizations (PyQtGraph)
-*   **Boxplots:** Advanced multi-variable nesting with Minitab-style statistical tables aligned under the X-axis. Toggle exact statistical values (Means, Q1, Q3) directly on the plot.
-*   **Parallel Coordinates:** Visualize highly-dimensional datasets with advanced interactivity. **Click** any line to see its exact data profile, or **drag to draw a selection box** and instantly highlight all lines passing through a specific region.
-*   **Scatter & Line Plots:** Capable of rendering millions of points without freezing. Automatic datetime detection for time-series data.
-*   **Correlation Matrix & Histograms:** Quick statistical distribution analysis.
-*   **Customization:** Fully customizable axes, dynamic color pickers, titles, and horizontal dashed Limit Lines.
+### 📊 High-Performance Visualizations & Quality Engineering (PyQtGraph + Matplotlib Export)
+*   **Scatter Plots:** Fast rendering for large datasets with bubble sizing (`Size by`), jitter, custom markers/outlines, point labels, continuous colormaps with colorbar, secondary Y axis (`Y2`), trendlines (`linear`, `poly2`, `poly3`, `exp`, `log`, `power`, `moving_avg` — global or per group) with **95% confidence bands**, **95% confidence ellipses**, and click-to-highlight rows in the Data View table.
+*   **Boxplots:** Minitab-style multi-variable nesting with hierarchical X-axis data tables, configurable whisker rules (`1.5*IQR`, `min-max`, `p5-p95`, `p10-p90`), jittered point overlays, diamond mean markers and connecting mean lines, `n` counts, sorting, horizontal mode, and Mean/Q1/Q3 annotations.
+*   **Bar Plots:** Multiple aggregations (`mean`, `median`, `sum`, `count`, `min`, `max`, `std`), error bars (`SD`, `SEM`, `95% CI`, `min-max`), `grouped` / `stacked` / `100% stacked` layouts, sorting, value labels, and horizontal orientation.
+*   **Histograms & Process Capability (Minitab Style):** Flexible binning (`auto`, `sturges`, `fd`, `scott`, `fixed`), Y scales (`count`, `percent`, `density`, `cumulative`), `Normal` and `KDE` fits, `overlay` / `stacked` / `dodged` hue layouts, and full **Process Capability (`Cp`, `Cpk`, `Pp`, `Ppk`, `Cpm`, % in spec, PPM)** with `LSL` / `Target` / `USL` and shaded spec regions.
+*   **Line Plots:** Automatic datetime detection with custom `strftime` formats, categorical X support, `line` / `step` / `area` modes, X-aggregation with shaded spread bands (`SD`, `min-max`, `95% CI`), moving averages, Min/Max highlights, and secondary Y axis (`Y2`).
+*   **Quality Control Charts:** Dedicated **Control Chart (I-MR)** (synchronized Individuals & Moving Range charts with out-of-control highlights) and **Normal Probability Plot** (probit scale, 95% CI curves, Anderson-Darling `AD` statistic and `P-Value`).
+*   **Facets (`Panel by`):** Split Scatter, Histogram, Boxplot, Bar, and Line plots into small-multiple grids with synchronized X/Y axes.
+*   **Parallel Coordinates & Correlation Matrix:** Interactive line/box selection for high-dimensional data and Pearson correlation heatmaps.
+*   **Professional Customization & Interactivity:** Collapsible *Plot Properties* panel with built-in and local saved **Style Presets** (`Minitab`, `Excel`, `Tableau`, `Publication`, `Dark Presentation`), per-series styling & category ordering, colorblind-safe palettes (`Okabe-Ito`), unlimited **References & Annotations** (lines, shaded bands, text notes), interactive **Crosshair & Hover Readout**, **Double-Click to Format**, and **Undo/Redo** (`Ctrl+Z` / `Ctrl+Y`).
 
-### 🧠 Machine Learning Studio
-*   **Supervised Learning:** Train classification and regression models using *Random Forest* and *XGBoost*.
+### 🧠 Machine Learning & Optimization Hub
+*   **Supervised Learning:** Train classification and regression models using *Random Forest* and *XGBoost* (including multi-output support).
 *   **Unsupervised Learning:** Discover hidden clusters and patterns using *K-Means* and *PCA*.
 *   **Auto-Tune:** Optimize hyperparameters automatically with *GridSearchCV*.
 *   **Model Evaluation:** View interactive Confusion Matrices, Residual Plots, R² scores, and Feature Importance graphs.
-*   **Deployment:** Save your trained models as .pkl files and reload them later to run predictions on new data.
+*   **Optimization Hub:** Single-objective optimization using Genetic Algorithm (GA) and Particle Swarm Optimization (PSO).
+*   **Deployment:** Save your trained models as `.pkl` files and reload them later to run predictions on new data.
 
-### 📸 Gallery & Export
-*   **PowerPoint Automation:** Take snapshots of your plots using the 📸 camera tool. Go to the *Gallery* dock on the right sidebar, select your custom company .pptx template, and automatically generate a professional presentation report.
-*   **High-Res Export:** Export individual plots as .png or .pdf.
-*   **Export Filtered Data:** Save your cleaned and filtered dataset to a new CSV file.
+### 📸 Gallery & Publication Export
+*   **Publication-Quality Export (Matplotlib):** Export standard plots as raster **PNG** (150/300/600 DPI) or vector **SVG** and **PDF** with custom physical dimensions (`cm` / `inches`) and optional transparent background.
+*   **Copy to Clipboard (`Ctrl+Shift+C`):** Copy high-resolution charts directly for reports and emails.
+*   **PowerPoint Automation:** Take 300 DPI snapshots using the 📸 camera tool, pick a custom `.pptx` template in the *Gallery* dock, and automatically generate a presentation deck.
+*   **Export Filtered Data:** Save your cleaned and filtered dataset to Excel (`.xlsx`).
 
 ### ⚙️ Settings & Theming
-*   **Dark / Light Mode:** A fully integrated theming engine that automatically saves your preference.
-*   **Template Center:** Manage and add your custom PowerPoint templates directly from the settings menu.
+*   **Dark / Light Mode:** Integrated Fusion dark/light UI theming while keeping plot canvases crisp white by default for readability (customizable per plot or via presets).
+*   **Local Style Presets & Templates:** Saved securely in `%APPDATA%\Quantyx\styles\` and `%APPDATA%\Quantyx\templates\`.
 
 ---
 

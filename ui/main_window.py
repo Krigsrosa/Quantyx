@@ -1,7 +1,7 @@
 from PyQt6.QtWidgets import (QMainWindow, QDockWidget, QFileDialog, QMessageBox, 
                              QListWidget, QVBoxLayout, QWidget, QComboBox, QLabel, QTabWidget,
                              QListWidgetItem, QProgressBar, QPushButton, QLineEdit)
-from PyQt6.QtCore import Qt, QCoreApplication, QByteArray, QBuffer, QIODevice
+from PyQt6.QtCore import Qt, QCoreApplication, QByteArray, QBuffer, QIODevice, QTimer
 from PyQt6.QtGui import QPixmap, QIcon
 import joblib
 import os
@@ -9,8 +9,11 @@ from data.data_manager import DataManager
 from widgets.data_table_view import DataTableView
 from plots.fast_plots import ScatterPlotWidget
 from plots.stat_plots import HistogramWidget, BoxPlotWidget, CorrelationMatrixWidget, BarPlotWidget, LinePlotWidget
+from plots.quality_plots import ControlChartWidget, ProbabilityPlotWidget
+from plots.facet_container import FacetContainer
 from plots.ml_plots import MachineLearningWidget
 from plots.parallel_plots import ParallelPlotWidget
+from plots.style import ConfigStore, KIND_BY_TAB, StyleHistory
 from widgets.filter_panel import FilterPanel
 from widgets.properties_panel import PropertiesPanel
 from widgets.report_panel import ReportPanel
@@ -38,6 +41,17 @@ class MainWindow(QMainWindow):
             'palette': 'viridis'
         }
         
+        # Plot style (PlotConfig per plot kind), undo/redo history and debounced property updates
+        self.config_store = ConfigStore()
+        self.style_history = StyleHistory()
+        self._active_kind = 'scatter'
+        self.style_history.record(self._active_kind, self.config_store.get(self._active_kind))
+        self._pending_props = None
+        self._props_timer = QTimer(self)
+        self._props_timer.setSingleShot(True)
+        self._props_timer.setInterval(120)
+        self._props_timer.timeout.connect(self._flush_properties)
+        
         self.setup_ui()
         self.setup_menus()
         
@@ -60,14 +74,29 @@ class MainWindow(QMainWindow):
         self.plot_lineplot = LinePlotWidget()
         self.plot_parallel = ParallelPlotWidget()
         self.plot_corr = CorrelationMatrixWidget()
+        self.plot_imr = ControlChartWidget()
+        self.plot_probplot = ProbabilityPlotWidget()
         
-        self.tab_widget.addTab(self.plot_scatter, "Scatter")
-        self.tab_widget.addTab(self.plot_histogram, "Histogram")
-        self.tab_widget.addTab(self.plot_boxplot, "Boxplot")
-        self.tab_widget.addTab(self.plot_barplot, "Bar Plot")
-        self.tab_widget.addTab(self.plot_lineplot, "Line Plot")
+        self.facet_scatter = FacetContainer(self.plot_scatter, ScatterPlotWidget)
+        self.facet_histogram = FacetContainer(self.plot_histogram, HistogramWidget)
+        self.facet_boxplot = FacetContainer(self.plot_boxplot, BoxPlotWidget)
+        self.facet_barplot = FacetContainer(self.plot_barplot, BarPlotWidget)
+        self.facet_lineplot = FacetContainer(self.plot_lineplot, LinePlotWidget)
+        
+        for pw in (self.plot_scatter, self.plot_histogram, self.plot_boxplot, self.plot_barplot,
+                   self.plot_lineplot, self.plot_imr, self.plot_probplot):
+            pw.element_activated.connect(self.on_plot_element_activated)
+        self.plot_scatter.point_clicked.connect(self.on_plot_point_clicked)
+        
+        self.tab_widget.addTab(self.facet_scatter, "Scatter")
+        self.tab_widget.addTab(self.facet_histogram, "Histogram")
+        self.tab_widget.addTab(self.facet_boxplot, "Boxplot")
+        self.tab_widget.addTab(self.facet_barplot, "Bar Plot")
+        self.tab_widget.addTab(self.facet_lineplot, "Line Plot")
         self.tab_widget.addTab(self.plot_parallel, "Parallel Coordinates")
         self.tab_widget.addTab(self.plot_corr, "Correlation Matrix")
+        self.tab_widget.addTab(self.plot_imr, "Control Chart (I-MR)")
+        self.tab_widget.addTab(self.plot_probplot, "Probability Plot")
         
         from widgets.ml_settings_panel import MLSettingsPanel
         
@@ -124,6 +153,31 @@ class MainWindow(QMainWindow):
         self.action_add_to_report.setToolTip("Captures current high-resolution plot for the PowerPoint Presentation Gallery.")
         self.action_add_to_report.triggered.connect(self.add_plot_to_report)
         self.toolbar.addAction(self.action_add_to_report)
+        self.toolbar.addSeparator()
+
+        self.action_crosshair = QAction("✛ Crosshair", self)
+        self.action_crosshair.setCheckable(True)
+        self.action_crosshair.setToolTip("Toggles interactive crosshair and coordinate/point tooltip.")
+        self.action_crosshair.toggled.connect(self.toggle_crosshair)
+        self.toolbar.addAction(self.action_crosshair)
+
+        self.action_reset_view = QAction("↺ Reset View", self)
+        self.action_reset_view.setToolTip("Resets zoom and pan of the active plot.")
+        self.action_reset_view.triggered.connect(self.reset_current_view)
+        self.toolbar.addAction(self.action_reset_view)
+
+        self.toolbar.addSeparator()
+        self.action_undo_style = QAction("↶ Undo Style", self)
+        self.action_undo_style.setShortcut("Ctrl+Z")
+        self.action_undo_style.setToolTip("Undoes the last plot style change (Ctrl+Z).")
+        self.action_undo_style.triggered.connect(self.undo_style)
+        self.toolbar.addAction(self.action_undo_style)
+
+        self.action_redo_style = QAction("↷ Redo Style", self)
+        self.action_redo_style.setShortcut("Ctrl+Y")
+        self.action_redo_style.setToolTip("Redoes a reverted plot style change (Ctrl+Y).")
+        self.action_redo_style.triggered.connect(self.redo_style)
+        self.toolbar.addAction(self.action_redo_style)
         
         # Setup Docks
         self.setup_docks()
@@ -153,6 +207,13 @@ class MainWindow(QMainWindow):
         self.combo_y.setToolTip("Select numerical variable for the vertical axis (Y).")
         var_layout.addWidget(self.combo_y)
         
+        self.lbl_y2 = QLabel("Y2 Axis (Secondary):")
+        var_layout.addWidget(self.lbl_y2)
+        self.combo_y2 = QComboBox()
+        self.combo_y2.addItem("None")
+        self.combo_y2.setToolTip("Optional secondary vertical axis variable (Scatter and Line plots).")
+        var_layout.addWidget(self.combo_y2)
+        
         self.lbl_color_by = QLabel("Color by:")
         var_layout.addWidget(self.lbl_color_by)
         self.combo_color = QComboBox()
@@ -163,6 +224,13 @@ class MainWindow(QMainWindow):
         self.edit_color_rule.setPlaceholderText("Rule e.g. TS > 1000")
         self.edit_color_rule.setToolTip("Logical Boolean rule to highlight data points without altering the dataset (e.g. TS > 1000 or Temp > 80 & Pres < 50).")
         var_layout.addWidget(self.edit_color_rule)
+        
+        self.lbl_panel_by = QLabel("Panel by (Facets):")
+        var_layout.addWidget(self.lbl_panel_by)
+        self.combo_panel = QComboBox()
+        self.combo_panel.addItem("None")
+        self.combo_panel.setToolTip("Splits the plot into a grid of small multiples, one per category (Minitab Panel by / Tableau Facets).")
+        var_layout.addWidget(self.combo_panel)
         
         self.btn_update_plot = QPushButton("Update Plot")
         self.btn_update_plot.setToolTip("Renders or refreshes the active plot with selected variables (prevents UI freeze on large datasets).")
@@ -194,13 +262,13 @@ class MainWindow(QMainWindow):
         self.props_dock.setTitleBarWidget(QWidget())
         
         from PyQt6.QtWidgets import QScrollArea
-        scroll_area = QScrollArea()
-        scroll_area.setWidgetResizable(True)
+        self.props_scroll = QScrollArea()
+        self.props_scroll.setWidgetResizable(True)
         
         self.props_panel = PropertiesPanel()
-        scroll_area.setWidget(self.props_panel)
+        self.props_scroll.setWidget(self.props_panel)
         
-        self.props_dock.setWidget(scroll_area)
+        self.props_dock.setWidget(self.props_scroll)
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.props_dock)
         
         self.props_panel.properties_changed.connect(self.on_properties_changed)
@@ -293,6 +361,13 @@ class MainWindow(QMainWindow):
         
         export_plot_pdf_act = file_menu.addAction("Export Plot (PDF)...")
         export_plot_pdf_act.triggered.connect(self.export_plot_pdf)
+        
+        export_pub_act = file_menu.addAction("Export Plot (Publication PNG/SVG/PDF)...")
+        export_pub_act.triggered.connect(self.export_plot_publication)
+        
+        copy_plot_act = file_menu.addAction("Copy Plot to Clipboard")
+        copy_plot_act.setShortcut("Ctrl+Shift+C")
+        copy_plot_act.triggered.connect(self.copy_plot_to_clipboard)
         
         file_menu.addSeparator()
         exit_action = file_menu.addAction("Exit")
@@ -399,6 +474,10 @@ class MainWindow(QMainWindow):
             self.var_dock.show()
             self.lbl_color_by.hide()
             self.combo_color.hide()
+            self.lbl_y2.hide()
+            self.combo_y2.hide()
+            self.lbl_panel_by.hide()
+            self.combo_panel.hide()
             self.edit_color_rule.hide()
             self.btn_update_plot.hide()
             self.gallery_dock.show()
@@ -450,6 +529,10 @@ class MainWindow(QMainWindow):
         self.var_dock.show()
         self.lbl_color_by.hide()
         self.combo_color.hide()
+        self.lbl_y2.hide()
+        self.combo_y2.hide()
+        self.lbl_panel_by.hide()
+        self.combo_panel.hide()
         self.edit_color_rule.hide()
         self.btn_update_plot.show()
         self.filter_dock.hide()
@@ -695,6 +778,18 @@ class MainWindow(QMainWindow):
         self.combo_color.addItems(df.columns.tolist())
         self.combo_color.blockSignals(False)
         
+        self.combo_y2.blockSignals(True)
+        self.combo_y2.clear()
+        self.combo_y2.addItem("None")
+        self.combo_y2.addItems(num_cols)
+        self.combo_y2.blockSignals(False)
+        
+        self.combo_panel.blockSignals(True)
+        self.combo_panel.clear()
+        self.combo_panel.addItem("None")
+        self.combo_panel.addItems(df.columns.tolist())
+        self.combo_panel.blockSignals(False)
+        
         if len(num_cols) > 0:
             self.combo_x.setCurrentIndex(0)
         if len(num_cols) > 1:
@@ -704,22 +799,21 @@ class MainWindow(QMainWindow):
         self.combo_y.blockSignals(False)
         
         self.filter_panel.update_columns()
+        self.props_panel.set_available_columns(df.columns.tolist(), num_cols)
         self.ml_settings_panel.populate_target(df)
         # Don't plot automatically on data load to avoid freezing with large datasets
         self.props_panel.update_visibility(self.tab_widget.currentIndex())
         
     def on_tab_changed(self, index):
-        self.props_panel.edit_xlabel.blockSignals(True)
-        self.props_panel.edit_ylabel.blockSignals(True)
-        self.props_panel.edit_title.blockSignals(True)
-        
-        self.props_panel.edit_xlabel.setText("")
-        self.props_panel.edit_ylabel.setText("")
-        self.props_panel.edit_title.setText("")
-        
-        self.props_panel.edit_xlabel.blockSignals(False)
-        self.props_panel.edit_ylabel.blockSignals(False)
-        self.props_panel.edit_title.blockSignals(False)
+        # Remember the style of the plot we are leaving and load the one of the plot we are entering
+        self.config_store.set(self._active_kind, self.props_panel.build_config(self._active_kind))
+        kind = KIND_BY_TAB.get(index)
+        if kind:
+            self._active_kind = kind
+            self.props_panel.set_kind(kind)
+            cfg = self.config_store.get(kind)
+            self.props_panel.load_config(cfg)
+            self.style_history.record(kind, cfg)
         
         # Switch variable lists based on tab
         if self.data_manager.df is not None:
@@ -759,7 +853,21 @@ class MainWindow(QMainWindow):
             self.combo_x.blockSignals(False)
             self.combo_y.blockSignals(False)
             
+            curr_y2 = self.combo_y2.currentText()
+            self.combo_y2.blockSignals(True)
+            self.combo_y2.clear()
+            self.combo_y2.addItem("None")
+            self.combo_y2.addItems(num_cols)
+            idx_y2 = self.combo_y2.findText(curr_y2)
+            if idx_y2 >= 0: self.combo_y2.setCurrentIndex(idx_y2)
+            self.combo_y2.blockSignals(False)
 
+        show_y2 = index in [0, 4]
+        self.lbl_y2.setVisible(show_y2)
+        self.combo_y2.setVisible(show_y2)
+        show_panel = index in [0, 1, 2, 3, 4]
+        self.lbl_panel_by.setVisible(show_panel)
+        self.combo_panel.setVisible(show_panel)
 
         # Don't plot automatically on tab change to avoid heavy processing
         # Just update the properties panel visibility
@@ -850,9 +958,16 @@ class MainWindow(QMainWindow):
                 from utils.logger import logger
                 logger.error(f"Error evaluating color rule: {e}")
 
-        if not hasattr(self, 'last_color_col') or self.last_color_col != color_col:
-            self.last_color_col = color_col
-            if color_col and color_col != "None" and color_col in df.columns:
+        # Continuous (numeric) colors on the scatter use a colorbar: no per-category colors/series
+        continuous = False
+        if (self.central_stack.currentIndex() == 0 and self.tab_widget.currentIndex() == 0
+                and color_col and color_col != "None" and color_col in df.columns):
+            from plots.style.series import is_continuous_color
+            continuous = is_continuous_color(df[color_col].dropna(), self.props_panel.build_config('scatter'))
+        color_key = (color_col, continuous)
+        if not hasattr(self, 'last_color_col') or self.last_color_col != color_key:
+            self.last_color_col = color_key
+            if color_col and color_col != "None" and color_col in df.columns and not continuous:
                 unique_cats = df[color_col].dropna().unique().tolist()
                 self.props_panel.update_categorical_colors(unique_cats)
             else:
@@ -860,6 +975,7 @@ class MainWindow(QMainWindow):
                 
         # Get properties AFTER updating categories, so we get the new dictionary
         self.plot_properties = self.props_panel.get_current_properties()
+        self.plot_properties['y2_col'] = self.combo_y2.currentText()
         
         if self.central_stack.currentIndex() == 1:
             self.update_outlier_plot()
@@ -874,16 +990,19 @@ class MainWindow(QMainWindow):
                     selected_cols.append(item.text())
             active_ml = self.get_active_ml_widget()
             if active_ml:
-                active_ml.plot_data(df, selected_cols, x_col, y_col, color_col, self.plot_properties)
+                # Do not leak Normal-tab custom title/axis labels into the ML Hub plots
+                ml_props = dict(self.plot_properties, custom_title='', custom_xlabel='', custom_ylabel='')
+                active_ml.plot_data(df, selected_cols, x_col, y_col, color_col, ml_props)
             return
             
         current_idx = self.tab_widget.currentIndex()
         self.props_panel.update_visibility(current_idx)
         
+        panel_col = self.combo_panel.currentText()
         if current_idx == 0: # Scatter
-            self.plot_scatter.plot_data(df, x_col, y_col, color_col, self.plot_properties)
+            self.facet_scatter.render(df, panel_col, lambda w, d, p: w.plot_data(d, x_col, y_col, color_col, p), self.plot_properties)
         elif current_idx == 1: # Histogram
-            self.plot_histogram.plot_data(df, x_col, color_col, self.plot_properties)
+            self.facet_histogram.render(df, panel_col, lambda w, d, p: w.plot_data(d, x_col, color_col, p), self.plot_properties)
         elif current_idx == 2: # Boxplot
             selected_cols = []
             for i in range(self.var_list.count()):
@@ -893,11 +1012,11 @@ class MainWindow(QMainWindow):
             
             props = self.plot_properties.copy()
             props['box_group_cols'] = selected_cols
-            self.plot_boxplot.plot_data(df, x_col, y_col, color_col, props)
+            self.facet_boxplot.render(df, panel_col, lambda w, d, p: w.plot_data(d, x_col, y_col, color_col, p), props)
         elif current_idx == 3: # Bar Plot
-            self.plot_barplot.plot_data(df, x_col, y_col, color_col, self.plot_properties)
+            self.facet_barplot.render(df, panel_col, lambda w, d, p: w.plot_data(d, x_col, y_col, color_col, p), self.plot_properties)
         elif current_idx == 4: # Line Plot
-            self.plot_lineplot.plot_data(df, x_col, y_col, color_col, self.plot_properties)
+            self.facet_lineplot.render(df, panel_col, lambda w, d, p: w.plot_data(d, x_col, y_col, color_col, p), self.plot_properties)
         elif current_idx == 5: # Parallel Coordinates
             selected_cols = []
             for i in range(self.var_list.count()):
@@ -912,6 +1031,12 @@ class MainWindow(QMainWindow):
                 if item.checkState() == Qt.CheckState.Checked:
                     selected_cols.append(item.text())
             self.plot_corr.plot_data(df, selected_cols, self.plot_properties)
+        elif current_idx == 7: # Control Chart (I-MR)
+            target_col = y_col if (y_col and y_col != "None") else x_col
+            self.plot_imr.plot_data(df, target_col, self.plot_properties)
+        elif current_idx == 8: # Normal Probability Plot
+            target_col = y_col if (y_col and y_col != "None") else x_col
+            self.plot_probplot.plot_data(df, target_col, self.plot_properties)
 
     def on_data_error(self, err_msg):
         self.progress_bar.hide()
@@ -923,9 +1048,106 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f"Filtered: {filtered_df.shape[0]} rows visible.")
         self.update_plot()
         
+    # Properties that only change how the plot looks (applied without recomputing the data)
+    STYLE_ONLY_KEYS = {'custom_title', 'custom_xlabel', 'custom_ylabel', 'decimals_x', 'decimals_y',
+                       'show_grid_x', 'show_grid_y'}
+
     def on_properties_changed(self, props):
+        # Debounce: spin boxes/sliders can emit many changes in a row
+        self._pending_props = props
+        self._props_timer.start()
+
+    def _flush_properties(self):
+        props, self._pending_props = self._pending_props, None
+        if props is None:
+            return
+        props['y2_col'] = self.combo_y2.currentText()
+        if props.get('style') is not None:
+            self.style_history.record(self._active_kind, props['style'])
+        previous = self.plot_properties
         self.plot_properties = props
+        if self._try_restyle(props, previous):
+            return
         self.update_plot()
+
+    def _try_restyle(self, props, previous):
+        """Fast path: when only style options changed, restyle the current plot without touching the data."""
+        if self.data_manager.df is None or self.central_stack.currentIndex() != 0:
+            return False
+        widget = self.get_current_plot_widget()
+        if widget is None or not hasattr(widget, 'restyle'):
+            return False
+        keys = (set(props) | set(previous)) - {'style'}
+        changed = {k for k in keys if props.get(k) != previous.get(k)}
+        if not changed <= self.STYLE_ONLY_KEYS:
+            return False
+        # Series style (visibility, order, markers, labels) changes the drawn items: needs a full render
+        new_style, old_style = props.get('style'), previous.get('style')
+        if new_style is not None and old_style is not None:
+            if (new_style.series != old_style.series
+                    or new_style.category_order != old_style.category_order
+                    or new_style.color != old_style.color
+                    or new_style.y2_color != old_style.y2_color
+                    or new_style.y2_style != old_style.y2_style
+                    or new_style.options != old_style.options):
+                return False
+        return widget.restyle(props)
+
+    def collect_plot_styles(self):
+        self.config_store.set(self._active_kind, self.props_panel.build_config(self._active_kind))
+        return self.config_store.to_dict()
+
+    def restore_plot_styles(self, data):
+        self.config_store = ConfigStore.from_dict(data)
+        cfg = self.config_store.get(self._active_kind)
+        self.props_panel.load_config(cfg)
+        self.style_history.clear()
+        self.style_history.record(self._active_kind, cfg)
+
+    # ------------------------------------------------------------------ interactivity (Phase 5)
+    def toggle_crosshair(self, enabled: bool):
+        for pw in (self.plot_scatter, self.plot_histogram, self.plot_boxplot, self.plot_barplot,
+                   self.plot_lineplot, self.plot_imr, self.plot_probplot):
+            pw.set_crosshair(enabled)
+
+    def reset_current_view(self):
+        w = self.get_current_plot_widget()
+        if w is not None and hasattr(w, "reset_view"):
+            w.reset_view()
+        elif w is not None and hasattr(w, "plot_widget"):
+            w.plot_widget.autoRange()
+
+    def on_plot_element_activated(self, section: str):
+        self.props_dock.show()
+        self.props_dock.raise_()
+        widget = self.props_panel.focus_section(section)
+        if widget is not None and hasattr(self, "props_scroll"):
+            self.props_scroll.ensureWidgetVisible(widget)
+
+    def on_plot_point_clicked(self, row_idx: int):
+        if row_idx < 0 or row_idx >= self.data_table.table_model.rowCount():
+            return
+        self.data_table.selectRow(row_idx)
+        idx = self.data_table.table_model.index(row_idx, 0)
+        self.data_table.scrollTo(idx)
+
+    def _apply_history_config(self, cfg):
+        if cfg is None:
+            return
+        self.config_store.set(self._active_kind, cfg)
+        self.props_panel.load_config(cfg)
+        props = self.props_panel.get_current_properties()
+        props['y2_col'] = self.combo_y2.currentText()
+        previous = self.plot_properties
+        self.plot_properties = props
+        if not self._try_restyle(props, previous):
+            self.update_plot()
+
+    def undo_style(self):
+        self._apply_history_config(self.style_history.undo(self._active_kind))
+
+    def redo_style(self):
+        self._apply_history_config(self.style_history.redo(self._active_kind))
         
     def export_data_xlsx(self):
         df = self.data_manager.filtered_df if self.data_manager.filtered_df is not None else self.data_manager.df
@@ -950,13 +1172,15 @@ class MainWindow(QMainWindow):
             return self.get_active_ml_widget()
             
         current_idx = self.tab_widget.currentIndex()
-        if current_idx == 0: return self.plot_scatter
-        elif current_idx == 1: return self.plot_histogram
-        elif current_idx == 2: return self.plot_boxplot
-        elif current_idx == 3: return self.plot_barplot
-        elif current_idx == 4: return self.plot_lineplot
+        if current_idx == 0: return self.facet_scatter if self.facet_scatter.is_faceted else self.plot_scatter
+        elif current_idx == 1: return self.facet_histogram if self.facet_histogram.is_faceted else self.plot_histogram
+        elif current_idx == 2: return self.facet_boxplot if self.facet_boxplot.is_faceted else self.plot_boxplot
+        elif current_idx == 3: return self.facet_barplot if self.facet_barplot.is_faceted else self.plot_barplot
+        elif current_idx == 4: return self.facet_lineplot if self.facet_lineplot.is_faceted else self.plot_lineplot
         elif current_idx == 5: return self.plot_parallel
         elif current_idx == 6: return self.plot_corr
+        elif current_idx == 7: return self.plot_imr
+        elif current_idx == 8: return self.plot_probplot
         return None
 
     def export_plot(self, ext="png"):
@@ -996,6 +1220,82 @@ class MainWindow(QMainWindow):
         
     def export_plot_pdf(self):
         self.export_plot("pdf")
+
+    def _build_publication_figure(self, width_in=8.0, height_in=5.0, dpi=300, transparent=False):
+        """Returns a Matplotlib Figure for the 5 standard plots, or None for other views."""
+        if self.central_stack.currentIndex() != 0 or self.data_manager.df is None:
+            return None
+        kind = KIND_BY_TAB.get(self.tab_widget.currentIndex())
+        if kind not in ("scatter", "hist", "box", "bar", "line"):
+            return None
+        df = self.data_manager.filtered_df if self.data_manager.filtered_df is not None else self.data_manager.df
+        color_col = self.combo_color.currentText()
+        color_rule = self.edit_color_rule.text().strip()
+        if color_rule:
+            try:
+                df = df.copy()
+                for col_name in df.columns:
+                    if " " in col_name and col_name in color_rule and f"`{col_name}`" not in color_rule:
+                        color_rule = color_rule.replace(col_name, f"`{col_name}`")
+                df['_color_rule'] = df.eval(color_rule).astype(str)
+                color_col = '_color_rule'
+            except Exception:
+                pass
+        from exports.mpl_renderer import build_figure
+        props = self.props_panel.get_current_properties()
+        props['y2_col'] = self.combo_y2.currentText()
+        return build_figure(
+            df, kind, self.combo_x.currentText(), self.combo_y.currentText(),
+            color_col=color_col, y2_col=self.combo_y2.currentText(),
+            panel_col=self.combo_panel.currentText(), props=props,
+            width_in=width_in, height_in=height_in, dpi=dpi, transparent=transparent,
+        )
+
+    def export_plot_publication(self):
+        if self.data_manager.df is None and self.central_stack.currentIndex() != 3:
+            QMessageBox.warning(self, "Export Error", "No plot available to export.")
+            return
+        from ui.export_dialog import ExportPlotDialog
+        dlg = ExportPlotDialog(self)
+        if dlg.exec() != ExportPlotDialog.DialogCode.Accepted:
+            return
+        s = dlg.get_settings()
+        ext = s["ext"]
+        file_name, _ = QFileDialog.getSaveFileName(self, "Export Publication Plot", "", f"{ext.upper()} Files (*.{ext})")
+        if not file_name:
+            return
+        if not file_name.lower().endswith(f".{ext}"):
+            file_name += f".{ext}"
+        try:
+            fig = self._build_publication_figure(s["width_in"], s["height_in"], s["dpi"], s["transparent"])
+            if fig is not None:
+                from exports.mpl_renderer import export_figure
+                export_figure(fig, file_name, dpi=s["dpi"], transparent=s["transparent"])
+                self.statusBar().showMessage(f"Publication plot exported to {file_name}", 5000)
+                return
+            # Fallback for non-standard plots (ML / Parallel / Correlation / Optimization)
+            self.export_plot("png" if ext == "svg" else ext)
+        except Exception as e:
+            QMessageBox.critical(self, "Export Error", f"Failed to export plot:\n{str(e)}")
+
+    def copy_plot_to_clipboard(self):
+        if self.data_manager.df is None and self.central_stack.currentIndex() != 3:
+            return
+        from PyQt6.QtWidgets import QApplication
+        from PyQt6.QtGui import QImage
+        try:
+            fig = self._build_publication_figure(width_in=8.0, height_in=5.0, dpi=200)
+            if fig is not None:
+                from exports.mpl_renderer import figure_to_png_bytes
+                img = QImage.fromData(figure_to_png_bytes(fig, dpi=200), "PNG")
+                QApplication.clipboard().setImage(img)
+            else:
+                widget = self.get_current_plot_widget()
+                if widget is not None:
+                    QApplication.clipboard().setPixmap(widget.grab())
+            self.statusBar().showMessage("Plot copied to clipboard.", 4000)
+        except Exception as e:
+            QMessageBox.critical(self, "Clipboard Error", str(e))
         
     def add_plot_to_report(self):
         if self.data_manager.df is None and self.central_stack.currentIndex() != 3:
@@ -1010,15 +1310,19 @@ class MainWindow(QMainWindow):
         img_path = os.path.join(self.report_panel.temp_dir, img_name)
         
         try:
+            fig = self._build_publication_figure(width_in=9.6, height_in=5.4, dpi=300)
+            if fig is not None:
+                from exports.mpl_renderer import export_figure
+                export_figure(fig, img_path, dpi=300)
+                self.report_panel.add_image(img_path)
+                self.statusBar().showMessage("High-res plot added to Gallery.")
+                return
             widget = self.get_current_plot_widget()
-            
-            
             if widget:
                 pixmap = widget.grab()
                 pixmap.save(img_path, 'PNG')
-                
                 self.report_panel.add_image(img_path)
-                self.statusBar().showMessage(f"Plot added to Gallery.")
+                self.statusBar().showMessage("Plot added to Gallery.")
         except Exception as e:
             QMessageBox.critical(self, "Error", f"Failed to add plot to report:\n{str(e)}")
 
@@ -1065,6 +1369,7 @@ class MainWindow(QMainWindow):
                 'filtered_df': self.data_manager.filtered_df,
                 'filters': self.filter_panel.active_filters,
                 'gallery_bytes': gallery_bytes,
+                'plot_styles': self.collect_plot_styles(),
                 **ml_data
             }
             
@@ -1107,6 +1412,18 @@ class MainWindow(QMainWindow):
             self.combo_color.addItem("None")
             self.combo_color.addItems(df.columns.tolist())
             
+            self.combo_y2.blockSignals(True)
+            self.combo_y2.clear()
+            self.combo_y2.addItem("None")
+            self.combo_y2.addItems(num_cols)
+            self.combo_y2.blockSignals(False)
+            
+            self.combo_panel.blockSignals(True)
+            self.combo_panel.clear()
+            self.combo_panel.addItem("None")
+            self.combo_panel.addItems(df.columns.tolist())
+            self.combo_panel.blockSignals(False)
+            
             self.combo_x.blockSignals(False)
             self.combo_y.blockSignals(False)
             self.combo_color.blockSignals(False)
@@ -1122,6 +1439,7 @@ class MainWindow(QMainWindow):
                 else:
                     self.filter_panel.list_active_filters.addItem(f"{f['col']} in {f['val']}")
             self.filter_panel.update_columns()
+            self.props_panel.set_available_columns(df.columns.tolist(), num_cols)
             
             # 3. Variables Panel - Handled above
             
@@ -1140,6 +1458,9 @@ class MainWindow(QMainWindow):
                     f.write(b)
                     
                 self.report_panel.add_image(img_path)
+                
+            # 4.5 Plot styles (projects saved before this feature simply keep the defaults)
+            self.restore_plot_styles(data.get('plot_styles'))
                 
             # 5. ML Model
             ml_model = data.get('ml_model')
