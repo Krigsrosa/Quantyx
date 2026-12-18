@@ -152,6 +152,8 @@ TOPICS = [
     <li><b>Matriz de Correlação:</b> Mapa de calor interativo das correlações numéricas.</li>
     <li><b>Carta de Controle (I-MR):</b> Cartas sincronizadas de Valores Individuais (I) e Amplitude Móvel (MR) com limites UCL/LCL e destaque em vermelho para pontos fora de controle.</li>
     <li><b>Gráfico de Probabilidade Normal:</b> Escala de probabilidade normal estilo Minitab, bandas de confiança de 95% e teste de Anderson-Darling (AD e P-Value).</li>
+    <li><b>Gráfico de Pizza / Rosca (Pie / Donut):</b> Proporções por categoria (contagem ou soma/média/mediana de uma variável Y), modo Rosca ajustável (0–75%), agrupamento automático Top N ("Outros"), destaque da maior fatia e exportação em alta resolução.</li>
+    <li><b>Gráfico Radar (Spider):</b> Perfil multivariado comparando 3+ variáveis numéricas selecionadas (normalização Min-Max 0–100%, Máximo ou Bruto), com comparação por grupo via <b>Colorir por</b>, preenchimento translúcido e anéis configuráveis.</li>
 </ul>
 """
     },

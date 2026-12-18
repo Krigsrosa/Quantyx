@@ -544,11 +544,103 @@ def _render_line(fig, ax, df, x_col, y_col, hue_col, y2_col, props, config, fg):
     return {"x": x_col, "y": y_col, "title": f"Line Plot: {y_col} over {x_col}"}, is_cat_x, False
 
 
+def _render_pie(fig, ax, df, x_col, y_col, props, config, fg):
+    from plots.other_plots import prepare_pie_data
+    from utils.i18n import tr
+
+    opts = config.options or {}
+    labels, values, total = prepare_pie_data(df, x_col, y_col, opts)
+    if not labels or total <= 0:
+        ax.axis("off")
+        return {"x": "", "y": "", "title": ""}, True, True
+
+    hole = max(0.0, min(0.75, float(opts.get("hole_ratio", 0.0))))
+    start_deg = float(opts.get("start_angle", 90.0))
+    label_mode = opts.get("label_mode", "percent")
+    explode_top = bool(opts.get("explode_top", False))
+
+    colors = [_cat_hex(l, props, i) for i, l in enumerate(labels)]
+    explode = [0.07 if (explode_top and i == 0 and len(labels) > 1) else 0.0 for i in range(len(labels))]
+
+    def _autopct(pct):
+        if label_mode == "none" or pct < 2.5:
+            return ""
+        if label_mode == "value":
+            return f"{pct * total / 100.0:.4g}"
+        return f"{pct:.1f}%"
+
+    wedgeprops = {"edgecolor": config.figure.background or "#ffffff", "linewidth": 1.4}
+    if hole > 0.01:
+        wedgeprops["width"] = 1.0 - hole
+
+    pie_labels = labels if label_mode == "name_percent" else None
+    ax.pie(
+        values,
+        labels=pie_labels,
+        colors=colors,
+        explode=explode,
+        startangle=start_deg,
+        counterclock=False,
+        autopct=_autopct if label_mode != "none" else None,
+        pctdistance=(1.0 + hole) * 0.5 if hole > 0.1 else 0.68,
+        wedgeprops=wedgeprops,
+        textprops={"color": fg, "fontsize": 9},
+    )
+    if hole >= 0.25:
+        ax.text(0, 0, f"{tr('pivot.total')}\n{total:.4g}", ha="center", va="center",
+                fontsize=10, fontweight="bold", color=fg)
+    ax.set_aspect("equal")
+    if config.legend.show:
+        ax.legend(labels, loc="center left", bbox_to_anchor=(1.0, 0.5), frameon=config.legend.frame)
+    title = tr("plot.pie_title_val", val=y_col, cat=x_col) if (y_col and y_col != "None") else tr("plot.pie_title", cat=x_col)
+    return {"x": "", "y": "", "title": title}, True, True
+
+
+def _render_radar(fig, ax, df, num_cols, color_col, props, config, fg):
+    from plots.other_plots import prepare_radar_data
+    from utils.i18n import tr
+
+    opts = config.options or {}
+    axes_names, series_list = prepare_radar_data(df, num_cols, color_col, opts)
+    if len(axes_names) < 3 or not series_list:
+        return {"x": "", "y": "", "title": ""}, True, True
+
+    n = len(axes_names)
+    angles = np.linspace(0, 2 * np.pi, n, endpoint=False).tolist()
+    angles_closed = angles + angles[:1]
+    fill_alpha = max(0.0, min(0.9, float(opts.get("fill_alpha", 0.25))))
+    line_w = float(opts.get("line_width", 2.2))
+    show_markers = bool(opts.get("show_markers", True))
+    rings = max(2, min(8, int(opts.get("grid_rings", 5))))
+
+    ax.set_theta_offset(np.pi / 2)
+    ax.set_theta_direction(-1)
+    ax.set_xticks(angles)
+    ax.set_xticklabels(axes_names, color=fg, fontsize=9, fontweight="bold")
+    ring_vals = np.linspace(1.0 / rings, 1.0, rings)
+    ax.set_yticks(ring_vals)
+    ax.set_yticklabels([f"{int(round(r * 100))}%" for r in ring_vals], color="gray", fontsize=7.5)
+    ax.set_ylim(0, 1.05)
+
+    for idx, (grp, norm_vals, _raw_vals) in enumerate(series_list):
+        vals_closed = norm_vals.tolist() + [norm_vals[0]]
+        col = _cat_hex(grp, props, idx)
+        ax.plot(angles_closed, vals_closed, color=col, linewidth=line_w,
+                marker="o" if show_markers else None, markersize=4.5, label=grp)
+        if fill_alpha > 0:
+            ax.fill(angles_closed, vals_closed, color=col, alpha=fill_alpha)
+
+    if config.legend.show:
+        ax.legend(loc="upper right", bbox_to_anchor=(1.22, 1.08), frameon=config.legend.frame)
+    title = tr("plot.radar_title_grp", grp=color_col) if (color_col and color_col != "None") else tr("plot.radar_title")
+    return {"x": "", "y": "", "title": title}, True, True
+
+
 # ------------------------------------------------------------------ public entry points
 def build_figure(df: pd.DataFrame, kind: str, x_col: str, y_col: str, color_col: str | None = None,
                  y2_col: str | None = None, panel_col: str | None = None, props: dict | None = None,
                  width_in: float = 8.0, height_in: float = 5.0, dpi: int = 300,
-                 transparent: bool = False) -> Figure:
+                 transparent: bool = False, selected_vars: list[str] | None = None) -> Figure:
     """Builds a Matplotlib Figure matching the active PlotConfig and data."""
     props = props or {}
     config = PlotConfig.from_legacy(props, kind)
@@ -559,13 +651,15 @@ def build_figure(df: pd.DataFrame, kind: str, x_col: str, y_col: str, color_col:
     fig = Figure(figsize=(width_in, height_in), dpi=dpi, facecolor=bg)
     FigureCanvasAgg(fig)
 
-    use_facets = bool(panel_col and panel_col != "None" and panel_col in df.columns)
+    is_polar = kind in ("pie", "radar")
+    use_facets = bool(not is_polar and panel_col and panel_col != "None" and panel_col in df.columns)
     levels = list(df[panel_col].dropna().unique())[:16] if use_facets else [None]
     n = max(1, len(levels))
     ncols = min(3, max(1, int(math.ceil(math.sqrt(n))))) if use_facets else 1
     nrows = int(math.ceil(n / ncols))
 
-    axes = fig.subplots(nrows, ncols, squeeze=False, sharex=use_facets, sharey=use_facets)
+    sub_kw = {"polar": True} if kind == "radar" else {}
+    axes = fig.subplots(nrows, ncols, squeeze=False, sharex=use_facets, sharey=use_facets, subplot_kw=sub_kw)
     flat_axes = [axes[r][c] for r in range(nrows) for c in range(ncols)]
 
     auto_main = {"x": "", "y": "", "title": ""}
@@ -583,11 +677,16 @@ def build_figure(df: pd.DataFrame, kind: str, x_col: str, y_col: str, color_col:
             auto, cat_x, cat_y = _render_bar(fig, ax, sub_df, x_col, y_col, color_col, props, config, fg)
         elif kind == "hist":
             auto, cat_x, cat_y = _render_hist(fig, ax, sub_df, x_col, color_col, props, config, fg)
+        elif kind == "pie":
+            auto, cat_x, cat_y = _render_pie(fig, ax, sub_df, x_col, y_col, props, config, fg)
+        elif kind == "radar":
+            auto, cat_x, cat_y = _render_radar(fig, ax, sub_df, selected_vars or [], color_col, props, config, fg)
         else:
             auto, cat_x, cat_y = _render_line(fig, ax, sub_df, x_col, y_col, color_col, y2_col, props, config, fg)
         auto_main = auto
-        _format_axis(ax, config.x_axis, "x", auto["x"], fg, fam, is_categorical=cat_x)
-        _format_axis(ax, config.y_axis, "y", auto["y"], fg, fam, is_categorical=cat_y)
+        if not is_polar:
+            _format_axis(ax, config.x_axis, "x", auto["x"], fg, fam, is_categorical=cat_x)
+            _format_axis(ax, config.y_axis, "y", auto["y"], fg, fam, is_categorical=cat_y)
         if use_facets:
             ax.set_title(f"{panel_col} = {level}", color=fg, fontsize=10, fontweight="bold")
 

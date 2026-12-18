@@ -6,7 +6,7 @@ import json
 from plots.style.config import PlotConfig
 
 # Properties-panel tab index -> plot kind
-KIND_BY_TAB = {0: "scatter", 1: "hist", 2: "box", 3: "bar", 4: "line", 7: "imr", 8: "probplot"}
+KIND_BY_TAB = {0: "scatter", 1: "hist", 2: "box", 3: "bar", 4: "line", 7: "imr", 8: "probplot", 9: "pie", 10: "radar"}
 
 # Plot kinds whose axes can be switched to log scale (only PlotDataItem-based plots are transformed by pyqtgraph)
 LOG_CAPABLE = {"scatter": ("x", "y"), "line": ("x", "y")}
