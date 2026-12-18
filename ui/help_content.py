@@ -337,6 +337,18 @@ TOPICS = [
     <li><b>Purpose:</b> Assess normality of a continuous variable on a probit percent scale (0.1% to 99.9%) using Benard's median ranks.</li>
     <li><b>Diagnostics:</b> Renders the fitted normal reference line, 95% confidence curves, and a Minitab-style summary box reporting <code>Mean</code>, <code>StDev</code>, <code>N</code>, the <b>Anderson-Darling (AD)</b> statistic, and its <b>P-Value</b>.</li>
 </ul>
+
+<h3>10. Pie / Donut Chart</h3>
+<ul>
+    <li><b>Purpose:</b> Show category proportions by count or aggregated numeric values (<code>sum</code>, <code>mean</code>, <code>median</code>).</li>
+    <li><b>Customization:</b> Adjustable Donut hole (0–75%), automatic Top-N grouping into <i>Other</i>, slice sorting, start angle, explode largest slice, slice labels (<code>percent</code>, <code>value</code>, <code>name_percent</code>), and Matplotlib 300/600 DPI export.</li>
+</ul>
+
+<h3>11. Radar / Spider Chart</h3>
+<ul>
+    <li><b>Purpose:</b> Compare multivariate profiles across 3+ numeric variables (checked in the Variables list), optionally grouped by <b>Color by</b>.</li>
+    <li><b>Customization:</b> Aggregation (<code>mean</code>, <code>median</code>, <code>min</code>, <code>max</code>, <code>sum</code>), normalization (<code>minmax</code> 0–100%, <code>max</code>, <code>raw</code>), fill opacity, line width, grid rings, vertex markers, raw value labels, and Matplotlib polar publication export.</li>
+</ul>
 """
     },
     {

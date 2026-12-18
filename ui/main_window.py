@@ -79,6 +79,9 @@ class MainWindow(QMainWindow):
         self.plot_corr = CorrelationMatrixWidget()
         self.plot_imr = ControlChartWidget()
         self.plot_probplot = ProbabilityPlotWidget()
+        from plots.other_plots import PiePlotWidget, RadarPlotWidget
+        self.plot_pie = PiePlotWidget()
+        self.plot_radar = RadarPlotWidget()
         from ui.pivot_table_widget import PivotTableWidget
         self.pivot_table_widget = PivotTableWidget(self.data_manager)
         self.pivot_table_widget.send_to_plots_requested.connect(self.on_pivot_send_to_plots)
@@ -91,7 +94,7 @@ class MainWindow(QMainWindow):
         self.facet_lineplot = FacetContainer(self.plot_lineplot, LinePlotWidget)
         
         for pw in (self.plot_scatter, self.plot_histogram, self.plot_boxplot, self.plot_barplot,
-                   self.plot_lineplot, self.plot_imr, self.plot_probplot):
+                   self.plot_lineplot, self.plot_imr, self.plot_probplot, self.plot_pie, self.plot_radar):
             pw.element_activated.connect(self.on_plot_element_activated)
         self.plot_scatter.point_clicked.connect(self.on_plot_point_clicked)
         
@@ -104,6 +107,8 @@ class MainWindow(QMainWindow):
         self.tab_widget.addTab(self.plot_corr, "Correlation Matrix")
         self.tab_widget.addTab(self.plot_imr, "Control Chart (I-MR)")
         self.tab_widget.addTab(self.plot_probplot, "Probability Plot")
+        self.tab_widget.addTab(self.plot_pie, "Pie / Donut")
+        self.tab_widget.addTab(self.plot_radar, "Radar")
         self.tab_widget.addTab(self.pivot_table_widget, "Pivot Table")
         
         from widgets.ml_settings_panel import MLSettingsPanel
@@ -496,7 +501,7 @@ class MainWindow(QMainWindow):
 
         # Tabs
         tab_keys = ("tab.scatter", "tab.histogram", "tab.boxplot", "tab.barplot", "tab.lineplot",
-                    "tab.parallel", "tab.corr", "tab.imr", "tab.probplot", "tab.pivot")
+                    "tab.parallel", "tab.corr", "tab.imr", "tab.probplot", "tab.pie", "tab.radar", "tab.pivot")
         for idx, key in enumerate(tab_keys):
             if idx < self.tab_widget.count():
                 self.tab_widget.setTabText(idx, tr(key))
@@ -1044,8 +1049,8 @@ class MainWindow(QMainWindow):
             self.combo_x.clear()
             self.combo_y.clear()
             
-            if index == 3: # Bar Plot
-                self.combo_x.addItems(cat_cols)
+            if index in (3, 9): # Bar Plot & Pie / Donut
+                self.combo_x.addItems(cat_cols if cat_cols else all_cols)
                 self.combo_y.addItem(tr("common.none"), "None")
                 self.combo_y.addItems(num_cols)
             elif index == 4: # Line Plot
@@ -1247,7 +1252,15 @@ class MainWindow(QMainWindow):
         elif current_idx == 8: # Normal Probability Plot
             target_col = y_col if (y_col and y_col != "None") else x_col
             self.plot_probplot.plot_data(df, target_col, self.plot_properties)
-        elif current_idx == 9: # Pivot Table
+        elif current_idx == 9: # Pie / Donut
+            self.plot_pie.plot_data(df, x_col, y_col, self.plot_properties)
+            self.props_panel.update_categorical_colors(self.plot_pie.last_categories)
+        elif current_idx == 10: # Radar
+            selected_vars = [self.var_list.item(i).text() for i in range(self.var_list.count())
+                             if self.var_list.item(i).checkState() == Qt.CheckState.Checked]
+            self.plot_radar.plot_data(df, selected_vars, color_col, self.plot_properties)
+            self.props_panel.update_categorical_colors(self.plot_radar.last_categories)
+        elif current_idx == 11: # Pivot Table
             self.pivot_table_widget.recompute()
 
     def on_data_error(self, err_msg):
@@ -1395,6 +1408,8 @@ class MainWindow(QMainWindow):
         elif current_idx == 6: return self.plot_corr
         elif current_idx == 7: return self.plot_imr
         elif current_idx == 8: return self.plot_probplot
+        elif current_idx == 9: return self.plot_pie
+        elif current_idx == 10: return self.plot_radar
         return None
 
     def export_plot(self, ext="png"):
@@ -1440,7 +1455,7 @@ class MainWindow(QMainWindow):
         if self.central_stack.currentIndex() != 0 or self.data_manager.df is None:
             return None
         kind = KIND_BY_TAB.get(self.tab_widget.currentIndex())
-        if kind not in ("scatter", "hist", "box", "bar", "line"):
+        if kind not in ("scatter", "hist", "box", "bar", "line", "pie", "radar"):
             return None
         df = self.data_manager.filtered_df if self.data_manager.filtered_df is not None else self.data_manager.df
         color_col = combo_value(self.combo_color)
@@ -1458,11 +1473,14 @@ class MainWindow(QMainWindow):
         from exports.mpl_renderer import build_figure
         props = self.props_panel.get_current_properties()
         props['y2_col'] = combo_value(self.combo_y2)
+        selected_vars = [self.var_list.item(i).text() for i in range(self.var_list.count())
+                         if self.var_list.item(i).checkState() == Qt.CheckState.Checked]
         return build_figure(
             df, kind, combo_value(self.combo_x), combo_value(self.combo_y),
             color_col=color_col, y2_col=combo_value(self.combo_y2),
             panel_col=combo_value(self.combo_panel), props=props,
             width_in=width_in, height_in=height_in, dpi=dpi, transparent=transparent,
+            selected_vars=selected_vars,
         )
 
     def export_plot_publication(self):

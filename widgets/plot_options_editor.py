@@ -23,6 +23,11 @@ HIST_MODES = ("overlay", "stacked", "dodged")
 LINE_AGGS = ("none", "mean", "median", "sum")
 LINE_BANDS = ("none", "sd", "minmax", "ci95")
 LINE_MODES = ("line", "step", "area")
+PIE_AGGS = ("sum", "mean", "median", "count")
+PIE_SORTS = ("value_desc", "value_asc", "name")
+PIE_LABELS = ("percent", "value", "name_percent", "none")
+RADAR_AGGS = ("mean", "median", "min", "max", "sum")
+RADAR_NORMS = ("minmax", "max", "raw")
 
 OPTION_DEFAULTS = {
     "scatter": {"size_col": "None", "size_min": 4, "size_max": 24, "marker": "o", "alpha": 0.85,
@@ -36,6 +41,10 @@ OPTION_DEFAULTS = {
              "bar_alpha": 0.70, "bar_edge": True, "show_capability": True, "lsl": "", "target": "", "usl": "", "shade_spec": False},
     "line": {"agg": "none", "band": "none", "line_mode": "line", "rolling": 0, "line_style": "solid",
              "line_width": 2.0, "marker": "o", "highlight_extrema": False},
+    "pie": {"agg": "sum", "hole_ratio": 0.0, "top_n": 8, "sort_by": "value_desc",
+            "start_angle": 90, "label_mode": "percent", "explode_top": False},
+    "radar": {"agg": "mean", "norm": "minmax", "fill_alpha": 0.25, "line_width": 2.2,
+              "grid_rings": 5, "show_markers": True, "show_values": False},
 }
 
 
@@ -58,6 +67,8 @@ class PlotOptionsEditor(QWidget):
             "bar": self._build_bar(),
             "hist": self._build_hist(),
             "line": self._build_line(),
+            "pie": self._build_pie(),
+            "radar": self._build_radar(),
         }
         for page in self._pages.values():
             self.stack.addWidget(page)
@@ -137,6 +148,24 @@ class PlotOptionsEditor(QWidget):
         _lbl("line", self.ln_width, "opts.ln.width")
         _lbl("line", self.ln_marker, "opts.ln.marker")
         self.ln_extrema.setText(tr("opts.ln.extrema"))
+
+        # Pie / Donut
+        _lbl("pie", self.pi_agg, "opts.pi.agg")
+        _lbl("pie", self.pi_hole, "opts.pi.hole")
+        _lbl("pie", self.pi_top_n, "opts.pi.top_n")
+        _lbl("pie", self.pi_sort, "opts.pi.sort")
+        _lbl("pie", self.pi_start, "opts.pi.start")
+        _lbl("pie", self.pi_labels, "opts.pi.labels")
+        self.pi_explode.setText(tr("opts.pi.explode"))
+
+        # Radar
+        _lbl("radar", self.rd_agg, "opts.rd.agg")
+        _lbl("radar", self.rd_norm, "opts.rd.norm")
+        _lbl("radar", self.rd_alpha, "opts.rd.alpha")
+        _lbl("radar", self.rd_width, "opts.rd.width")
+        _lbl("radar", self.rd_rings, "opts.rd.rings")
+        self.rd_markers.setText(tr("opts.rd.markers"))
+        self.rd_values.setText(tr("opts.rd.values"))
 
     def _emit(self, *_):
         if not self._building:
@@ -402,7 +431,80 @@ class PlotOptionsEditor(QWidget):
                 "marker": self.ln_marker.currentText(),
                 "highlight_extrema": self.ln_extrema.isChecked(),
             }
+        if k == "pie":
+            return {
+                "agg": self.pi_agg.currentText(),
+                "hole_ratio": self.pi_hole.value() / 100.0,
+                "top_n": self.pi_top_n.value(),
+                "sort_by": self.pi_sort.currentText(),
+                "start_angle": self.pi_start.value(),
+                "label_mode": self.pi_labels.currentText(),
+                "explode_top": self.pi_explode.isChecked(),
+            }
+        if k == "radar":
+            return {
+                "agg": self.rd_agg.currentText(),
+                "norm": self.rd_norm.currentText(),
+                "fill_alpha": self.rd_alpha.value() / 100.0,
+                "line_width": self.rd_width.value(),
+                "grid_rings": self.rd_rings.value(),
+                "show_markers": self.rd_markers.isChecked(),
+                "show_values": self.rd_values.isChecked(),
+            }
         return {}
+
+    def _build_pie(self) -> QWidget:
+        w = QWidget()
+        f = QFormLayout(w)
+        f.setContentsMargins(0, 0, 0, 0)
+        f.setSpacing(4)
+        self.pi_agg = QComboBox(); self.pi_agg.addItems(PIE_AGGS)
+        self.pi_hole = QSpinBox(); self.pi_hole.setRange(0, 75); self.pi_hole.setValue(0); self.pi_hole.setSuffix(" %")
+        self.pi_top_n = QSpinBox(); self.pi_top_n.setRange(0, 20); self.pi_top_n.setValue(8); self.pi_top_n.setSpecialValueText("All")
+        self.pi_sort = QComboBox(); self.pi_sort.addItems(PIE_SORTS)
+        self.pi_start = QSpinBox(); self.pi_start.setRange(0, 360); self.pi_start.setValue(90); self.pi_start.setSuffix("°")
+        self.pi_labels = QComboBox(); self.pi_labels.addItems(PIE_LABELS)
+        self.pi_explode = QCheckBox("Explode largest slice")
+        for c in (self.pi_agg, self.pi_sort, self.pi_labels):
+            c.currentIndexChanged.connect(self._emit)
+        for s in (self.pi_hole, self.pi_top_n, self.pi_start):
+            s.valueChanged.connect(self._emit)
+        self.pi_explode.toggled.connect(self._emit)
+        f.addRow("Aggregation:", self.pi_agg)
+        f.addRow("Donut hole:", self.pi_hole)
+        f.addRow("Top N slices:", self.pi_top_n)
+        f.addRow("Sort slices:", self.pi_sort)
+        f.addRow("Start angle:", self.pi_start)
+        f.addRow("Slice labels:", self.pi_labels)
+        f.addRow("", self.pi_explode)
+        return w
+
+    def _build_radar(self) -> QWidget:
+        w = QWidget()
+        f = QFormLayout(w)
+        f.setContentsMargins(0, 0, 0, 0)
+        f.setSpacing(4)
+        self.rd_agg = QComboBox(); self.rd_agg.addItems(RADAR_AGGS)
+        self.rd_norm = QComboBox(); self.rd_norm.addItems(RADAR_NORMS)
+        self.rd_alpha = QSpinBox(); self.rd_alpha.setRange(0, 85); self.rd_alpha.setValue(25); self.rd_alpha.setSuffix(" %")
+        self.rd_width = QDoubleSpinBox(); self.rd_width.setRange(0.5, 6.0); self.rd_width.setValue(2.2); self.rd_width.setSingleStep(0.2); self.rd_width.setDecimals(1)
+        self.rd_rings = QSpinBox(); self.rd_rings.setRange(2, 8); self.rd_rings.setValue(5)
+        self.rd_markers = QCheckBox("Show vertex markers"); self.rd_markers.setChecked(True)
+        self.rd_values = QCheckBox("Show raw values")
+        for c in (self.rd_agg, self.rd_norm):
+            c.currentIndexChanged.connect(self._emit)
+        for s in (self.rd_alpha, self.rd_width, self.rd_rings):
+            s.valueChanged.connect(self._emit)
+        for ch in (self.rd_markers, self.rd_values):
+            ch.toggled.connect(self._emit)
+        f.addRow("Aggregation:", self.rd_agg)
+        f.addRow("Normalization:", self.rd_norm)
+        f.addRow("Fill opacity:", self.rd_alpha)
+        f.addRow("Line width:", self.rd_width)
+        f.addRow("Grid rings:", self.rd_rings)
+        f.addRow("", self.rd_markers)
+        f.addRow("", self.rd_values)
+        return w
 
     def load_options(self, kind: str, opts: dict | None):
         opts = opts or {}
@@ -464,6 +566,22 @@ class PlotOptionsEditor(QWidget):
                 self.ln_width.setValue(float(opts.get("line_width", 2.0)))
                 self._set_combo(self.ln_marker, opts.get("marker", "o"))
                 self.ln_extrema.setChecked(bool(opts.get("highlight_extrema", False)))
+            elif kind == "pie":
+                self._set_combo(self.pi_agg, opts.get("agg", "sum"))
+                self.pi_hole.setValue(int(round(float(opts.get("hole_ratio", 0.0)) * 100)))
+                self.pi_top_n.setValue(int(opts.get("top_n", 8)))
+                self._set_combo(self.pi_sort, opts.get("sort_by", "value_desc"))
+                self.pi_start.setValue(int(opts.get("start_angle", 90)))
+                self._set_combo(self.pi_labels, opts.get("label_mode", "percent"))
+                self.pi_explode.setChecked(bool(opts.get("explode_top", False)))
+            elif kind == "radar":
+                self._set_combo(self.rd_agg, opts.get("agg", "mean"))
+                self._set_combo(self.rd_norm, opts.get("norm", "minmax"))
+                self.rd_alpha.setValue(int(round(float(opts.get("fill_alpha", 0.25)) * 100)))
+                self.rd_width.setValue(float(opts.get("line_width", 2.2)))
+                self.rd_rings.setValue(int(opts.get("grid_rings", 5)))
+                self.rd_markers.setChecked(bool(opts.get("show_markers", True)))
+                self.rd_values.setChecked(bool(opts.get("show_values", False)))
         finally:
             self._building = False
 

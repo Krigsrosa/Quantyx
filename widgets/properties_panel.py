@@ -407,9 +407,10 @@ class PropertiesPanel(QWidget):
             label.setVisible(visible)
 
     def update_visibility(self, tab_idx):
-        # 0: Scatter, 1: Hist, 2: Box, 3: Bar, 4: Line, 5: Parallel, 6: Corr, 7: I-MR, 8: ProbPlot
-        show_x = tab_idx not in [5, 6]
-        show_y = tab_idx not in [1, 5, 6]
+        # 0: Scatter, 1: Hist, 2: Box, 3: Bar, 4: Line, 5: Parallel, 6: Corr, 7: I-MR, 8: ProbPlot, 9: Pie, 10: Radar
+        is_polar = tab_idx in [9, 10]
+        show_x = tab_idx not in [5, 6, 9, 10]
+        show_y = tab_idx not in [1, 5, 6, 9, 10]
         self._set_visible(self.edit_xlabel, show_x)
         self._set_visible(self.edit_ylabel, show_y)
 
@@ -417,14 +418,14 @@ class PropertiesPanel(QWidget):
         self._styled = styled
         self._refresh_series_visibility()
         self.group_presets.setVisible(styled)
-        self.sec_options.setVisible(tab_idx in [0, 1, 2, 3, 4])
+        self.sec_options.setVisible(tab_idx in [0, 1, 2, 3, 4, 9, 10])
         self.sec_text.setVisible(True)
         self.sec_color.setVisible(tab_idx == 0)
         self.sec_legend.setVisible(styled)
-        self.sec_x.setVisible(styled)
-        self.sec_y.setVisible(styled)
+        self.sec_x.setVisible(styled and not is_polar)
+        self.sec_y.setVisible(styled and not is_polar)
         self.sec_y2.setVisible(tab_idx in [0, 4])
-        self.sec_annotations.setVisible(styled)
+        self.sec_annotations.setVisible(styled and not is_polar)
         if styled:
             self.set_kind(KIND_BY_TAB[tab_idx])
 

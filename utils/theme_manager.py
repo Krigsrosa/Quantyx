@@ -92,6 +92,10 @@ class ThemeManager:
             plot_widgets.extend([main_window.plot_imr.plot_widget, main_window.plot_imr.mr_plot_widget])
         if hasattr(main_window, 'plot_probplot'):
             plot_widgets.append(main_window.plot_probplot.plot_widget)
+        if hasattr(main_window, 'plot_pie'):
+            plot_widgets.append(main_window.plot_pie.plot_widget)
+        if hasattr(main_window, 'plot_radar'):
+            plot_widgets.append(main_window.plot_radar.plot_widget)
         # One plot widget per ML technique (PCA, K-Means, ...)
         for ml_widget in getattr(main_window, 'ml_widgets', {}).values():
             plot_widgets.append(ml_widget.plot_widget)
