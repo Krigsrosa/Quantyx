@@ -575,5 +575,18 @@
   "home.card.pivot.title": "Tabla Dinámica y Datos",
   "home.card.pivot.desc": "Tablas Dinámicas estilo Excel, mapa de calor condicional, redondeo 10ⁿ y envío directo a gráficos.",
   "home.card.help.title": "Ayuda y Documentación",
-  "home.card.help.desc": "Guía del Usuario interactiva completa en EN/PT-BR/ES con búsqueda instantánea y exportación PDF/Word."
+  "home.card.help.desc": "Guía del Usuario interactiva completa en EN/PT-BR/ES con búsqueda instantánea y exportación PDF/Word.",
+  "menu.prep.pivot": "Abrir Centro de Tabla Dinámica",
+  "pivot.back_plots": "⬅ Centro de Gráficos",
+  "pivot.suggest": "✨ Sugerir Tabla",
+  "pivot.suggest_big": "✨ Generar Tabla Dinámica Sugerida",
+  "pivot.fields_hint": "Arrastre campos a las cajas de abajo o haga doble clic para agregarlos automáticamente.",
+  "pivot.rows_hdr": "☰ Filas (Agrupar por):",
+  "pivot.cols_hdr": "▥ Columnas (División opcional):",
+  "pivot.vals_hdr": "Σ Valores (Números a calcular):",
+  "pivot.drop_rows": "Suelte categorías aquí (ej: Planta, Turno)",
+  "pivot.drop_cols": "Opcional: suelte una columna para dividir",
+  "pivot.drop_vals": "Suelte columna(s) numérica(s) aquí (ej: YS, Temp)",
+  "pivot.guide_title": "Construya su Tabla Dinámica en 3 Pasos",
+  "pivot.guide_steps": "1. Arrastre o haga doble clic en un campo categórico [Abc] hacia Filas.\n\n2. (Opcional) Arrastre una segunda categoría hacia Columnas para cruzar datos.\n\n3. Arrastre o haga doble clic en un campo numérico [123] hacia Valores y elija Media, Suma, Recuento o Percentiles."
 }

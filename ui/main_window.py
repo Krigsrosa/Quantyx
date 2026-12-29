@@ -86,6 +86,7 @@ class MainWindow(QMainWindow):
         self.pivot_table_widget = PivotTableWidget(self.data_manager)
         self.pivot_table_widget.send_to_plots_requested.connect(self.on_pivot_send_to_plots)
         self.pivot_table_widget.restore_original_requested.connect(self.on_restore_original_dataset)
+        self.pivot_table_widget.return_to_plots_requested.connect(self.return_to_plots)
         
         self.facet_scatter = FacetContainer(self.plot_scatter, ScatterPlotWidget)
         self.facet_histogram = FacetContainer(self.plot_histogram, HistogramWidget)
@@ -109,7 +110,6 @@ class MainWindow(QMainWindow):
         self.tab_widget.addTab(self.plot_probplot, "Probability Plot")
         self.tab_widget.addTab(self.plot_pie, "Pie / Donut")
         self.tab_widget.addTab(self.plot_radar, "Radar")
-        self.tab_widget.addTab(self.pivot_table_widget, "Pivot Table")
         
         from widgets.ml_settings_panel import MLSettingsPanel
         
@@ -166,6 +166,7 @@ class MainWindow(QMainWindow):
         self.home_page.sql_requested.connect(self.open_sql_dialog)
         self.home_page.open_project_requested.connect(self.load_project)
         self.central_stack.addWidget(self.home_page)
+        self.central_stack.addWidget(self.pivot_table_widget)
         self._pending_hub = None
 
         from PyQt6.QtWidgets import QToolBar
@@ -464,6 +465,8 @@ class MainWindow(QMainWindow):
         self.prep_action.triggered.connect(self.toggle_preprocessing_mode)
         self.calc_col_action = self.prep_menu.addAction(tr("menu.prep.calc_cols"))
         self.calc_col_action.triggered.connect(self.open_calculated_columns)
+        self.pivot_action = self.prep_menu.addAction(tr("menu.prep.pivot"))
+        self.pivot_action.triggered.connect(self.toggle_pivot_mode)
         
         self.ml_menu = menubar.addMenu(tr("menu.ai"))
         self.ml_action = self.ml_menu.addAction(tr("menu.ai.ml"))
@@ -501,6 +504,7 @@ class MainWindow(QMainWindow):
         self.prep_menu.setTitle(tr("menu.prep"))
         self.prep_action.setText(tr("menu.prep.open"))
         self.calc_col_action.setText(tr("menu.prep.calc_cols"))
+        self.pivot_action.setText(tr("menu.prep.pivot"))
         self.ml_menu.setTitle(tr("menu.ai"))
         self.ml_action.setText(tr("menu.ai.ml"))
         self.opt_action.setText(tr("menu.ai.opt"))
@@ -522,7 +526,7 @@ class MainWindow(QMainWindow):
 
         # Tabs
         tab_keys = ("tab.scatter", "tab.histogram", "tab.boxplot", "tab.barplot", "tab.lineplot",
-                    "tab.parallel", "tab.corr", "tab.imr", "tab.probplot", "tab.pie", "tab.radar", "tab.pivot")
+                    "tab.parallel", "tab.corr", "tab.imr", "tab.probplot", "tab.pie", "tab.radar")
         for idx, key in enumerate(tab_keys):
             if idx < self.tab_widget.count():
                 self.tab_widget.setTabText(idx, tr(key))
@@ -689,6 +693,8 @@ class MainWindow(QMainWindow):
         ThemeManager.apply_to_plots(self)
         if hasattr(self, "home_page"):
             self.home_page.apply_theme(new_is_dark)
+        if hasattr(self, "pivot_table_widget"):
+            self.pivot_table_widget.apply_theme(new_is_dark)
         self.update_plot()
 
     def show_home_page(self):
@@ -710,8 +716,11 @@ class MainWindow(QMainWindow):
             self.return_to_plots()
             return
         if hub_id == "pivot":
-            self.return_to_plots()
-            self.tab_widget.setCurrentWidget(self.pivot_table_widget)
+            if self.data_manager.df is None:
+                self._pending_hub = "pivot"
+                self.open_file_dialog()
+            else:
+                self.toggle_pivot_mode()
             return
         if hub_id == "ml":
             if self.data_manager.df is None:
@@ -727,6 +736,22 @@ class MainWindow(QMainWindow):
             else:
                 self.toggle_preprocessing_mode()
             return
+
+    def toggle_pivot_mode(self):
+        if self.data_manager.df is None:
+            QMessageBox.warning(self, tr("common.warning"), tr("msg.load_data_first"))
+            return
+        if self.central_stack.currentWidget() is self.pivot_table_widget:
+            self.return_to_plots()
+            return
+        self.toolbar.show()
+        self.central_stack.setCurrentWidget(self.pivot_table_widget)
+        for dock in (self.var_dock, self.data_dock, self.props_dock, self.gallery_dock,
+                     self.ml_dock, self.opt_dock, self.prep_dock):
+            dock.hide()
+        self.filter_dock.show()
+        self.filter_dock.raise_()
+        self.pivot_table_widget.update_columns()
 
     def toggle_preprocessing_mode(self):
         if self.data_manager.df is None:
@@ -1025,6 +1050,8 @@ class MainWindow(QMainWindow):
             self.toggle_ml_mode()
         elif pending == "preprocessing":
             self.toggle_preprocessing_mode()
+        elif pending == "pivot":
+            self.toggle_pivot_mode()
         elif self.central_stack.currentWidget() is self.home_page:
             self.return_to_plots()
 
@@ -1090,6 +1117,7 @@ class MainWindow(QMainWindow):
             return
         self.data_manager.activate_pivot_dataframe(flat_df)
         self.on_data_loaded(self.data_manager.df)
+        self.return_to_plots()
         self.tab_widget.setCurrentIndex(0)
         self.statusBar().showMessage(tr("pivot.loaded_as_active", rows=len(flat_df), cols=flat_df.shape[1]), 6000)
 
@@ -1388,8 +1416,6 @@ class MainWindow(QMainWindow):
                              if self.var_list.item(i).checkState() == Qt.CheckState.Checked]
             self.plot_radar.plot_data(df, selected_vars, color_col, self.plot_properties)
             self.props_panel.update_categorical_colors(self.plot_radar.last_categories)
-        elif current_idx == 11: # Pivot Table
-            self.pivot_table_widget.recompute()
 
     def on_data_error(self, err_msg):
         self.progress_bar.hide()
@@ -1399,9 +1425,10 @@ class MainWindow(QMainWindow):
     def on_filter_applied(self, filtered_df):
         self.data_table.set_dataframe(filtered_df)
         self.statusBar().showMessage(tr("status.filtered", rows=filtered_df.shape[0]))
-        if self.tab_widget.currentWidget() is self.pivot_table_widget:
+        if self.central_stack.currentWidget() is self.pivot_table_widget:
             self.pivot_table_widget.recompute()
-        self.update_plot()
+        else:
+            self.update_plot()
         
     # Properties that only change how the plot looks (applied without recomputing the data)
     STYLE_ONLY_KEYS = {'custom_title', 'custom_xlabel', 'custom_ylabel', 'decimals_x', 'decimals_y',

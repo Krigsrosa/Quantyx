@@ -32,11 +32,12 @@ def test_home_page_hub_navigation_and_return_home(qapp, main_window):
     assert w.central_stack.currentWidget() is w.home_page
     assert w.toolbar.isHidden()
 
-    # Click Pivot hub card -> enters tab_widget on Pivot Table tab
+    # Click Pivot hub card -> enters dedicated Pivot Hub with Filters dock visible
     w.on_home_hub_selected("pivot")
-    assert w.central_stack.currentIndex() == 0
-    assert w.tab_widget.currentWidget() is w.pivot_table_widget
+    assert w.central_stack.currentWidget() is w.pivot_table_widget
     assert not w.toolbar.isHidden()
+    assert not w.filter_dock.isHidden()
+    assert w.props_dock.isHidden()
 
     # Click Optimization hub card -> enters Optimization Hub
     w.show_home_page()

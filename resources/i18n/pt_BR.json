@@ -575,5 +575,18 @@
   "home.card.pivot.title": "Tabela Dinâmica e Dados",
   "home.card.pivot.desc": "Tabelas Dinâmicas estilo Excel, heatmap condicional, arredondamento 10ⁿ e envio direto para gráficos.",
   "home.card.help.title": "Ajuda e Documentação",
-  "home.card.help.desc": "Guia do Usuário interativo completo em EN/PT-BR/ES com busca instantânea e exportação PDF/Word."
+  "home.card.help.desc": "Guia do Usuário interativo completo em EN/PT-BR/ES com busca instantânea e exportação PDF/Word.",
+  "menu.prep.pivot": "Abrir Hub de Tabela Dinâmica",
+  "pivot.back_plots": "⬅ Hub de Gráficos",
+  "pivot.suggest": "✨ Sugerir Dinâmica",
+  "pivot.suggest_big": "✨ Montar Tabela Dinâmica Sugerida",
+  "pivot.fields_hint": "Arraste os campos para as caixas abaixo ou dê duplo clique para adicionar automaticamente.",
+  "pivot.rows_hdr": "☰ Linhas (Agrupar por):",
+  "pivot.cols_hdr": "▥ Colunas (Divisão opcional):",
+  "pivot.vals_hdr": "Σ Valores (Números para calcular):",
+  "pivot.drop_rows": "Solte categorias aqui (ex: Planta, Turno)",
+  "pivot.drop_cols": "Opcional: solte uma coluna para dividir",
+  "pivot.drop_vals": "Solte coluna(s) numérica(s) aqui (ex: YS, Temp)",
+  "pivot.guide_title": "Monte sua Tabela Dinâmica em 3 Passos",
+  "pivot.guide_steps": "1. Arraste ou dê duplo clique em um campo categórico [Abc] para Linhas.\n\n2. (Opcional) Arraste uma segunda categoria para Colunas para cruzar dados.\n\n3. Arraste ou dê duplo clique em um campo numérico [123] para Valores e escolha Média, Soma, Contagem ou Percentis."
 }

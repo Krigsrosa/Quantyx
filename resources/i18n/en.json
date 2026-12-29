@@ -575,5 +575,18 @@
   "home.card.pivot.title": "Pivot Table & Data Hub",
   "home.card.pivot.desc": "Excel-style Pivot Tables, conditional heatmaps, 10ⁿ column rounding & one-click plot export.",
   "home.card.help.title": "Help & Documentation",
-  "home.card.help.desc": "Complete interactive User Guide in EN/PT-BR/ES with instant search and PDF/Word export."
+  "home.card.help.desc": "Complete interactive User Guide in EN/PT-BR/ES with instant search and PDF/Word export.",
+  "menu.prep.pivot": "Open Pivot Table Hub",
+  "pivot.back_plots": "⬅ Plots Hub",
+  "pivot.suggest": "✨ Suggest Pivot",
+  "pivot.suggest_big": "✨ Auto-Build Suggested Pivot",
+  "pivot.fields_hint": "Drag fields to the boxes below, or double-click a field to add it automatically.",
+  "pivot.rows_hdr": "☰ Rows (Group by):",
+  "pivot.cols_hdr": "▥ Columns (Optional split):",
+  "pivot.vals_hdr": "Σ Values (Numbers to aggregate):",
+  "pivot.drop_rows": "Drop categories here (e.g. Plant, Shift)",
+  "pivot.drop_cols": "Optional: drop column to split across",
+  "pivot.drop_vals": "Drop numeric column(s) here (e.g. YS, Temp)",
+  "pivot.guide_title": "Build Your Pivot Table in 3 Easy Steps",
+  "pivot.guide_steps": "1. Drag or double-click a categorical field [Abc] into Rows.\n\n2. (Optional) Drag a second category into Columns to cross-tabulate.\n\n3. Drag or double-click a numeric field [123] into Values and choose Mean, Sum, Count, or Percentiles."
 }
