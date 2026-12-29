@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="img/quantyx_banner.png" alt="Quantyx — Industrial Data Analysis, Quality Control & Machine Learning" width="100%" />
+</p>
+
 # Quantyx
 
 **Quantyx** is a desktop application designed for high-performance Exploratory Data Analysis (EDA), Data Preprocessing, and Machine Learning, built specifically for industrial and scientific environments.
