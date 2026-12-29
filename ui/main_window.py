@@ -158,10 +158,26 @@ class MainWindow(QMainWindow):
         self.optimization_widget = OptimizationHubWidget(self.opt_settings_panel)
         self.optimization_widget.status_message.connect(lambda msg: self.statusBar().showMessage(msg, 5000))
         self.central_stack.addWidget(self.optimization_widget)
+
+        from ui.home_page import HomePageWidget
+        self.home_page = HomePageWidget()
+        self.home_page.hub_selected.connect(self.on_home_hub_selected)
+        self.home_page.load_data_requested.connect(self.open_file_dialog)
+        self.home_page.sql_requested.connect(self.open_sql_dialog)
+        self.home_page.open_project_requested.connect(self.load_project)
+        self.central_stack.addWidget(self.home_page)
+        self._pending_hub = None
+
         from PyQt6.QtWidgets import QToolBar
         from PyQt6.QtGui import QAction
         self.toolbar = QToolBar("Main Toolbar")
         self.addToolBar(self.toolbar)
+        self.action_home = QAction("🏠 Home", self)
+        self.action_home.setToolTip("Return to the Welcome / Home Page.")
+        self.action_home.triggered.connect(self.show_home_page)
+        self.toolbar.addAction(self.action_home)
+        self.toolbar.addSeparator()
+
         self.action_add_to_report = QAction("📸 Add Current Plot to Presentation", self)
         self.action_add_to_report.setToolTip("Captures current high-resolution plot for the PowerPoint Presentation Gallery.")
         self.action_add_to_report.triggered.connect(self.add_plot_to_report)
@@ -194,6 +210,7 @@ class MainWindow(QMainWindow):
         
         # Setup Docks
         self.setup_docks()
+        self.show_home_page()
         
     def setup_docks(self):
         # 1. Variable List Dock (Left)
@@ -490,6 +507,8 @@ class MainWindow(QMainWindow):
 
         # Toolbar
         self.toolbar.setWindowTitle(tr("toolbar.main"))
+        self.action_home.setText(tr("toolbar.home"))
+        self.action_home.setToolTip(tr("toolbar.home.tip"))
         self.action_add_to_report.setText(tr("toolbar.add_report"))
         self.action_add_to_report.setToolTip(tr("toolbar.add_report.tip"))
         self.action_crosshair.setText(tr("toolbar.crosshair"))
@@ -545,7 +564,7 @@ class MainWindow(QMainWindow):
 
         # Child panels
         for child in (self.props_panel, self.filter_panel, self.report_panel, self.prep_panel,
-                      self.ml_settings_panel, self.opt_settings_panel, self.pivot_table_widget):
+                      self.ml_settings_panel, self.opt_settings_panel, self.pivot_table_widget, self.home_page):
             if hasattr(child, "retranslate_ui"):
                 child.retranslate_ui()
 
@@ -614,6 +633,8 @@ class MainWindow(QMainWindow):
         if self.central_stack.currentIndex() == 2:
             self.return_to_plots()
         else:
+            self.toolbar.show()
+            self.data_dock.show()
             self.central_stack.setCurrentIndex(2)
             self.prep_dock.hide()
             self.filter_dock.hide()
@@ -639,6 +660,7 @@ class MainWindow(QMainWindow):
         if self.central_stack.currentIndex() == 3:
             self.return_to_plots()
         else:
+            self.toolbar.show()
             self.central_stack.setCurrentIndex(3)
             self.prep_dock.hide()
             self.filter_dock.hide()
@@ -665,13 +687,54 @@ class MainWindow(QMainWindow):
         new_is_dark = not ThemeManager.is_dark()
         ThemeManager.set_theme(new_is_dark)
         ThemeManager.apply_to_plots(self)
+        if hasattr(self, "home_page"):
+            self.home_page.apply_theme(new_is_dark)
         self.update_plot()
+
+    def show_home_page(self):
+        self._pending_hub = None
+        self.central_stack.setCurrentWidget(self.home_page)
+        self.toolbar.hide()
+        for dock in (self.var_dock, self.data_dock, self.filter_dock, self.props_dock,
+                     self.gallery_dock, self.ml_dock, self.opt_dock, self.prep_dock):
+            dock.hide()
+
+    def on_home_hub_selected(self, hub_id: str):
+        if hub_id == "help":
+            self.show_help_dialog()
+            return
+        if hub_id == "optimization":
+            self.toggle_optimization_mode()
+            return
+        if hub_id == "plots":
+            self.return_to_plots()
+            return
+        if hub_id == "pivot":
+            self.return_to_plots()
+            self.tab_widget.setCurrentWidget(self.pivot_table_widget)
+            return
+        if hub_id == "ml":
+            if self.data_manager.df is None:
+                self._pending_hub = "ml"
+                self.open_file_dialog()
+            else:
+                self.toggle_ml_mode()
+            return
+        if hub_id == "preprocessing":
+            if self.data_manager.df is None:
+                self._pending_hub = "preprocessing"
+                self.open_file_dialog()
+            else:
+                self.toggle_preprocessing_mode()
+            return
 
     def toggle_preprocessing_mode(self):
         if self.data_manager.df is None:
             QMessageBox.warning(self, tr("common.warning"), tr("msg.load_data_first"))
             return
             
+        self.toolbar.show()
+        self.data_dock.show()
         self.central_stack.setCurrentIndex(1)
         self.var_dock.show()
         self.lbl_color_by.hide()
@@ -717,6 +780,8 @@ class MainWindow(QMainWindow):
     def return_to_plots(self):
         if hasattr(self, 'opt_dock'):
             self.opt_dock.hide()
+        self.toolbar.show()
+        self.data_dock.show()
         self.central_stack.setCurrentIndex(0)
         self.prep_dock.hide()
         self.ml_dock.hide()
@@ -952,6 +1017,16 @@ class MainWindow(QMainWindow):
         self.btn_restore_dataset.setVisible(bool(getattr(self.data_manager, "is_pivot_active", False)))
         # Don't plot automatically on data load to avoid freezing with large datasets
         self.props_panel.update_visibility(self.tab_widget.currentIndex())
+
+        # Route from Home Page into the requested (or default Plots) hub once data loads
+        pending = self._pending_hub
+        self._pending_hub = None
+        if pending == "ml":
+            self.toggle_ml_mode()
+        elif pending == "preprocessing":
+            self.toggle_preprocessing_mode()
+        elif self.central_stack.currentWidget() is self.home_page:
+            self.return_to_plots()
 
     # ------------------------------------------------------------------ Calculated Columns & Pivot
     def open_calculated_columns(self):
@@ -1735,6 +1810,8 @@ class MainWindow(QMainWindow):
             self.filter_panel.update_columns()
             self.props_panel.set_available_columns(df.columns.tolist(), num_cols)
             self.pivot_table_widget.update_columns()
+            if self.central_stack.currentWidget() is self.home_page:
+                self.return_to_plots()
             
             # 3. Variables Panel - Handled above
             
