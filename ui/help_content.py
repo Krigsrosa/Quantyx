@@ -84,8 +84,9 @@ TOPICS = [
 
 <h3>Primary Workspace Regions</h3>
 <ul>
-    <li><b>Menu Bar (Top):</b> Access to <code>File</code>, <code>SQL Data</code>, <code>Data Preprocessing</code>, <code>Machine Learning</code>, <code>Settings</code>, and <code>Help</code>.</li>
-    <li><b>Main Toolbar:</b> Quick-access button <code>📸 Add Current Plot to Presentation</code> for one-click snapshot capture into the presentation gallery.</li>
+    <li><b>Welcome / Home Page:</b> Quantyx opens on a clean landing screen with quick actions (<code>Load Data</code>, <code>Databricks SQL</code>, <code>Open Project</code>) and 6 hub cards (<b>Plots &amp; Quality</b>, <b>Machine Learning</b>, <b>Preprocessing</b>, <b>Optimization</b>, <b>Pivot Table &amp; Data</b>, and <b>Help</b>). Click <b>🏠 Home</b> on the toolbar at any time to return.</li>
+    <li><b>Menu Bar (Top):</b> Access to <code>File</code>, <code>SQL Data</code>, <code>Data Preprocessing</code>, <code>AI Tools</code> (Machine Learning &amp; Optimization), <code>Settings</code> (Theme &amp; Language), and <code>Help</code>.</li>
+    <li><b>Main Toolbar:</b> Quick-access buttons for <code>🏠 Home</code>, <code>📸 Add Current Plot to Presentation</code>, <code>Crosshair</code>, <code>Reset View</code>, and <code>Undo / Redo Style</code>.</li>
     <li><b>Variables Dock (Left):</b>
         <ul>
             <li><code>All Variables</code> list with checkboxes for multi-variable selection (used in nested Boxplots, Parallel Coordinates, Correlation Matrix, and ML features).</li>
@@ -95,11 +96,14 @@ TOPICS = [
             <li>Blue <code>Update Plot</code> button.</li>
         </ul>
     </li>
-    <li><b>Central Stack:</b> Dynamically switches between 3 operational modes:
+    <li><b>Central Stack:</b> Dynamically switches between dedicated workspaces:
         <ol>
-            <li><b>Data Exploration Mode:</b> Standard tabs for Scatter, Histogram, Boxplot, Bar Plot, Line Plot, Parallel Coordinates, and Correlation Matrix.</li>
-            <li><b>Data Preprocessing Mode:</b> Outlier scatter plot with interactive click selection and cleaning controls.</li>
-            <li><b>Machine Learning Studio Mode:</b> Predictive modeling tabs for PCA, K-Means, KNN, Random Forest, and XGBoost.</li>
+            <li><b>Welcome / Home Page:</b> Clean launcher with quick data actions and 6 hub cards.</li>
+            <li><b>Plots &amp; Quality Hub:</b> 11 plot tabs (Scatter, Histogram, Boxplot, Bar, Line, Parallel Coordinates, Correlation Matrix, Control Chart I-MR, Probability Plot, Pie/Donut, and Radar).</li>
+            <li><b>Pivot Table Hub:</b> Dedicated drag-and-drop Pivot Table workspace with live Filters dock on the right.</li>
+            <li><b>Data Preprocessing Hub:</b> Outlier scatter plot with interactive click selection, imputation, scaling, and Calculated Columns (<code>fx</code>).</li>
+            <li><b>Machine Learning Hub:</b> Predictive modeling tabs for PCA, K-Means, KNN, Random Forest, and XGBoost.</li>
+            <li><b>Optimization Hub:</b> Genetic Algorithms (GA) and Particle Swarm Optimization (PSO).</li>
         </ol>
     </li>
     <li><b>Data View Dock (Bottom):</b> High-speed virtualized tabular data browser with 4-decimal float formatting and real-time filter synchronization.</li>
@@ -203,7 +207,7 @@ TOPICS = [
 <ul>
     <li><b>On-Demand Cell Rendering:</b> Only cells currently visible on screen are rendered, allowing frictionless navigation through 500,000+ rows.</li>
     <li><b>One-Click Column Rounding (10³ to 10⁻³):</b> Click any numeric column header (or right-click any cell in the column) to round all values to the nearest power of 10 (<code>10³</code>, <code>10²</code>, <code>10¹</code>, <code>10⁰</code>, <code>10⁻¹</code>, <code>10⁻²</code>, <code>10⁻³</code>) using classic industrial Half-Away-From-Zero rounding (e.g., 80/81/83 → 80, 85 → 90). Fully reversible via <b>↩ Restore Original Values</b> or create a separate rounded column.</li>
-    <li><b>Interactive Pivot Table Tab:</b> Build Excel-style Pivot Tables directly in the <b>Pivot Table</b> tab with Rows, Columns, Values, 13 aggregations (including P10/Q1/Q3/P90), % normalization (% of Total, % of Row, % of Column), Totals (Margins), conditional heatmap coloring, Clipboard copy (TSV for Excel), <code>.xlsx/.csv</code> export, and one-click <b>📊 Send Pivot to Plots</b> (with <b>↩ Restore Original Dataset</b>).</li>
+    <li><b>Dedicated Pivot Table Hub:</b> Open via the <b>Pivot Table &amp; Data Hub</b> card on the Home Page (or <b>Data Preprocessing → Open Pivot Table Hub</b>). Build Excel-style Pivot Tables with <b>drag-and-drop</b> zones (Rows, Columns, Values), smart double-click, <code>[Abc]</code>/<code>[123]</code> type badges, removable chips (<code>×</code>), guided 3-step empty state with <b>✨ Auto-Build Suggested Pivot</b>, 13 aggregations (including P10/Q1/Q3/P90), % normalization, Totals, conditional heatmap, live <b>Filters</b> dock on the right, Clipboard copy (TSV), <code>.xlsx/.csv</code> export, and one-click <b>📊 Send Pivot to Plots</b> (with <b>↩ Restore Original Dataset</b>).</li>
     <li><b>4-Decimal Formatting:</b> Floating-point numbers are automatically formatted to 4 decimals (e.g. <code>12.3456</code>) for clean numerical comparison.</li>
     <li><b>NaN Clean Display:</b> Missing values are displayed cleanly as blank cells.</li>
     <li><b>Alignment Ergonomics:</b> Numeric values are right-aligned; text labels and categories are left-aligned.</li>
