@@ -277,6 +277,8 @@ class MainWindow(QMainWindow):
         self.data_dock = QDockWidget("Data View", self)
         self.data_dock.setTitleBarWidget(QWidget())
         self.data_table = DataTableView()
+        self.data_table.round_column_requested.connect(self.on_round_column_requested)
+        self.data_table.restore_column_requested.connect(self.on_restore_column_requested)
         self.data_dock.setWidget(self.data_table)
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self.data_dock)
         
@@ -891,7 +893,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(tr("status.loaded", rows=df.shape[0], cols=df.shape[1]))
         
         # Update Table
-        self.data_table.set_dataframe(df)
+        self.data_table.set_dataframe(df, column_rounding=self.data_manager.column_rounding)
         
         # Update Variables
         num_cols = self.data_manager.get_numeric_columns()
@@ -1020,9 +1022,60 @@ class MainWindow(QMainWindow):
         if self.data_manager.restore_original_dataframe():
             self.on_data_loaded(self.data_manager.df)
             self.data_table.set_dataframe(
-                self.data_manager.filtered_df if self.data_manager.filtered_df is not None else self.data_manager.df
+                self.data_manager.filtered_df if self.data_manager.filtered_df is not None else self.data_manager.df,
+                column_rounding=self.data_manager.column_rounding,
             )
             self.statusBar().showMessage(tr("pivot.restored_ok"), 5000)
+
+    # ------------------------------------------------------------------ Column Rounding
+    def on_round_column_requested(self, col: str, power: int, as_new_col: bool):
+        if self.data_manager.df is None or col not in self.data_manager.df.columns:
+            return
+        from analysis.rounding import format_power10_badge, power10_step_label
+        new_name = None
+        if as_new_col:
+            suffix = f"10e{power}" if power >= 0 else f"10e_{abs(power)}"
+            candidate = f"{col}_{suffix}"
+            # Avoid silently overwriting an unrelated column
+            idx = 2
+            while candidate in self.data_manager.df.columns:
+                candidate = f"{col}_{suffix}_{idx}"
+                idx += 1
+            new_name = candidate
+
+        try:
+            target = self.data_manager.round_column(col, power, new_col_name=new_name)
+        except Exception as exc:
+            QMessageBox.critical(self, tr("common.error"), str(exc))
+            return
+
+        if as_new_col:
+            self._refresh_columns_after_calc()
+            self.data_table.set_column_rounding(self.data_manager.column_rounding)
+            self.statusBar().showMessage(
+                tr("round.status_new", col=col, target=target, badge=format_power10_badge(power), step=power10_step_label(power)),
+                5000,
+            )
+        else:
+            active_df = self.data_manager.filtered_df if self.data_manager.filtered_df is not None else self.data_manager.df
+            self.data_table.set_dataframe(active_df, column_rounding=self.data_manager.column_rounding)
+            self.update_plot()
+            if self.tab_widget.currentWidget() is self.pivot_table_widget:
+                self.pivot_table_widget.recompute()
+            self.statusBar().showMessage(
+                tr("round.status_applied", col=col, badge=format_power10_badge(power), step=power10_step_label(power)),
+                5000,
+            )
+
+    def on_restore_column_requested(self, col: str):
+        if not self.data_manager.restore_column_original(col):
+            return
+        active_df = self.data_manager.filtered_df if self.data_manager.filtered_df is not None else self.data_manager.df
+        self.data_table.set_dataframe(active_df, column_rounding=self.data_manager.column_rounding)
+        self.update_plot()
+        if self.tab_widget.currentWidget() is self.pivot_table_widget:
+            self.pivot_table_widget.recompute()
+        self.statusBar().showMessage(tr("round.status_restored", col=col), 5000)
         
     def on_tab_changed(self, index):
         # Remember the style of the plot we are leaving and load the one of the plot we are entering
@@ -1600,6 +1653,8 @@ class MainWindow(QMainWindow):
                 'df': self.data_manager.df,
                 'filtered_df': self.data_manager.filtered_df,
                 'calculated_columns': list(self.data_manager.calculated_columns),
+                'column_rounding': dict(self.data_manager.column_rounding),
+                'column_originals': dict(self.data_manager._column_originals),
                 'filters': self.filter_panel.active_filters,
                 'gallery_bytes': gallery_bytes,
                 'plot_styles': self.collect_plot_styles(),
@@ -1623,6 +1678,8 @@ class MainWindow(QMainWindow):
             self.data_manager.df = df
             self.data_manager.filtered_df = data['filtered_df']
             self.data_manager.calculated_columns = list(data.get('calculated_columns', []))
+            self.data_manager.column_rounding = dict(data.get('column_rounding', {}))
+            self.data_manager._column_originals = dict(data.get('column_originals', {}))
             
             # Repopulate variables in UI (similar to on_data_loaded)
             self.var_list.clear()
@@ -1662,7 +1719,10 @@ class MainWindow(QMainWindow):
             self.combo_y.blockSignals(False)
             self.combo_color.blockSignals(False)
             
-            self.data_table.set_dataframe(self.data_manager.filtered_df if self.data_manager.filtered_df is not None else self.data_manager.df)
+            self.data_table.set_dataframe(
+                self.data_manager.filtered_df if self.data_manager.filtered_df is not None else self.data_manager.df,
+                column_rounding=self.data_manager.column_rounding,
+            )
             
             # 2. Filters
             self.filter_panel.active_filters = data.get('filters', [])

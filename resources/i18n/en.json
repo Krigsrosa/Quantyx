@@ -547,5 +547,14 @@
   "plot.pie_title_val": "{val} by {cat}",
   "plot.radar_all": "All Data",
   "plot.radar_title": "Radar Chart (Multivariate Profile)",
-  "plot.radar_title_grp": "Radar Chart by {grp}"
+  "plot.radar_title_grp": "Radar Chart by {grp}",
+  "round.menu_title": "Round Column: {col}",
+  "round.opt_label": "{badge}  (step {step})",
+  "round.as_new_col": "➕ Round into New Column",
+  "round.restore": "↩ Restore Original Values",
+  "round.header_tip": "Click or right-click '{col}' to round values (10³ to 10⁻³).",
+  "round.header_tip_active": "'{col}' rounded to {badge} (step {step}). Click to change or restore originals.",
+  "round.status_applied": "Column '{col}' rounded to {badge} (step {step}).",
+  "round.status_new": "Created rounded column '{target}' from '{col}' ({badge}, step {step}).",
+  "round.status_restored": "Restored original values for column '{col}'."
 }

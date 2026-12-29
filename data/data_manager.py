@@ -15,6 +15,8 @@ class DataManager(QObject):
         self.filtered_df = None
         self.file_path = None
         self.calculated_columns: list[dict] = []  # [{"name": str, "formula": str}]
+        self._column_originals: dict[str, pd.Series] = {}
+        self.column_rounding: dict[str, int] = {}  # {col_name: power_of_10}
         self._original_df = None
         self._original_filtered_df = None
         self.is_pivot_active: bool = False
@@ -78,6 +80,8 @@ class DataManager(QObject):
         self.filtered_df = self.df.copy()
         self.file_path = source_name
         self.calculated_columns = []
+        self._column_originals = {}
+        self.column_rounding = {}
         self._original_df = None
         self._original_filtered_df = None
         self.is_pivot_active = False
@@ -251,4 +255,54 @@ class DataManager(QObject):
         self._original_df = None
         self._original_filtered_df = None
         self.is_pivot_active = False
+        return True
+
+    # --- Column Rounding (Reversible) ---
+    def round_column(self, col: str, power: int, new_col_name: str | None = None) -> str:
+        """
+        Rounds numeric column `col` to 10**power using Half-Away-From-Zero.
+        When `new_col_name` is None, modifies `col` in-place while preserving original values for lossless
+        re-rounding or restoration. Returns the target column name.
+        """
+        from analysis.rounding import round_series_power10
+
+        if self.df is None or col not in self.df.columns:
+            raise ValueError(f"Column '{col}' not found.")
+
+        # Always compute from the saved original series when available so re-rounding never compounds error
+        base_series = self._column_originals.get(col, self.df[col])
+        if not pd.api.types.is_numeric_dtype(base_series):
+            raise ValueError(f"Column '{col}' is not numeric.")
+
+        # Align base_series with current df.index (in case rows were dropped via outlier removal)
+        base_aligned = base_series.reindex(self.df.index)
+        rounded = round_series_power10(base_aligned, int(power))
+
+        if new_col_name:
+            target = new_col_name.strip()
+            if not target:
+                raise ValueError("New column name cannot be empty.")
+            self.df[target] = rounded
+            if self.filtered_df is not None:
+                self.filtered_df[target] = self.df.loc[self.filtered_df.index, target]
+            return target
+
+        if col not in self._column_originals:
+            self._column_originals[col] = self.df[col].copy()
+
+        self.df[col] = rounded
+        if self.filtered_df is not None:
+            self.filtered_df[col] = self.df.loc[self.filtered_df.index, col]
+        self.column_rounding[col] = int(power)
+        return col
+
+    def restore_column_original(self, col: str) -> bool:
+        """Restores original unrounded values for `col` if a backup exists."""
+        if self.df is None or col not in self._column_originals:
+            return False
+        orig = self._column_originals.pop(col)
+        self.df[col] = orig.reindex(self.df.index)
+        if self.filtered_df is not None:
+            self.filtered_df[col] = self.df.loc[self.filtered_df.index, col]
+        self.column_rounding.pop(col, None)
         return True

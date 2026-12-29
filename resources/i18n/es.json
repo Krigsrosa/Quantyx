@@ -547,5 +547,14 @@
   "plot.pie_title_val": "{val} por {cat}",
   "plot.radar_all": "Todos los Datos",
   "plot.radar_title": "Gráfico de Radar (Perfil Multivariado)",
-  "plot.radar_title_grp": "Gráfico de Radar por {grp}"
+  "plot.radar_title_grp": "Gráfico de Radar por {grp}",
+  "round.menu_title": "Redondear Columna: {col}",
+  "round.opt_label": "{badge}  (paso {step})",
+  "round.as_new_col": "➕ Redondear en Nueva Columna",
+  "round.restore": "↩ Restaurar Valores Originales",
+  "round.header_tip": "Haga clic o clic derecho en '{col}' para redondear valores (10³ a 10⁻³).",
+  "round.header_tip_active": "'{col}' redondeada a {badge} (paso {step}). Haga clic para cambiar o restaurar originales.",
+  "round.status_applied": "Columna '{col}' redondeada a {badge} (paso {step}).",
+  "round.status_new": "Creada columna redondeada '{target}' a partir de '{col}' ({badge}, paso {step}).",
+  "round.status_restored": "Valores originales de la columna '{col}' restaurados."
 }

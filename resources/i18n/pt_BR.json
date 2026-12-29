@@ -547,5 +547,14 @@
   "plot.pie_title_val": "{val} por {cat}",
   "plot.radar_all": "Todos os Dados",
   "plot.radar_title": "Gráfico Radar (Perfil Multivariado)",
-  "plot.radar_title_grp": "Gráfico Radar por {grp}"
+  "plot.radar_title_grp": "Gráfico Radar por {grp}",
+  "round.menu_title": "Arredondar Coluna: {col}",
+  "round.opt_label": "{badge}  (passo {step})",
+  "round.as_new_col": "➕ Arredondar em Nova Coluna",
+  "round.restore": "↩ Restaurar Valores Originais",
+  "round.header_tip": "Clique ou clique com o botão direito em '{col}' para arredondar (10³ a 10⁻³).",
+  "round.header_tip_active": "'{col}' arredondada para {badge} (passo {step}). Clique para alterar ou restaurar originais.",
+  "round.status_applied": "Coluna '{col}' arredondada para {badge} (passo {step}).",
+  "round.status_new": "Criada coluna arredondada '{target}' a partir de '{col}' ({badge}, passo {step}).",
+  "round.status_restored": "Valores originais da coluna '{col}' restaurados."
 }
