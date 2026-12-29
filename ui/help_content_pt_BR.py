@@ -113,6 +113,7 @@ TOPICS = [
 <p>O painel <b>Tabela de Dados</b> exibe o dataset filtrado usando um modelo virtualizado que suporta grandes volumes sem consumo excessivo de memória.</p>
 <ul>
     <li><b>Clique no Gráfico → Linha na Tabela:</b> Ao clicar em um ponto do gráfico de dispersão, a linha correspondente é destacada automaticamente na Tabela de Dados.</li>
+    <li><b>Arredondamento Rápido de Colunas (10³ a 10⁻³):</b> Clique no cabeçalho (ou com o botão direito em qualquer célula) de uma coluna numérica para arredondar todos os valores para a potência de 10 desejada (<code>10³</code>, <code>10²</code>, <code>10¹</code>, <code>10⁰</code>, <code>10⁻¹</code>, <code>10⁻²</code>, <code>10⁻³</code>) com arredondamento clássico (ex.: 80/81/83 → 80, 85 → 90), totalmente reversível via <b>↩ Restaurar Valores Originais</b> ou como nova coluna.</li>
     <li><b>Aba Estatísticas Descritivas:</b> Exibe contagem, ausentes, média, mediana, desvio padrão, variância, quartis (Q1/Q2/Q3), mínimo, máximo, assimetria, curtose e Top 10 frequências para variáveis categóricas.</li>
     <li><b>Aba Tabela Dinâmica (Pivot Table):</b> Monte tabelas dinâmicas estilo Excel com Linhas, Colunas, Valores, 13 agregações (incluindo P10/Q1/Q3/P90), percentuais (% Total, % Linha, % Coluna), Totais, Heatmap condicional, cópia direta para Excel, exportação <code>.xlsx/.csv</code> e o botão <b>📊 Enviar para os Gráficos</b> (com restauração do dataset original em 1 clique).</li>
 </ul>

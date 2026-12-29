@@ -113,6 +113,7 @@ TOPICS = [
 <p>El panel <b>Tabla de Datos</b> muestra el conjunto filtrado mediante un modelo virtualizado que soporta grandes volúmenes con bajo uso de memoria.</p>
 <ul>
     <li><b>Clic en Gráfico → Fila en la Tabla:</b> Al hacer clic en un punto del gráfico de dispersión, la fila correspondiente se resalta automáticamente en la Tabla de Datos.</li>
+    <li><b>Redondeo Rápido de Columnas (10³ a 10⁻³):</b> Haga clic en el encabezado (o clic derecho en cualquier celda) de una columna numérica para redondear todos los valores a la potencia de 10 elegida (<code>10³</code>, <code>10²</code>, <code>10¹</code>, <code>10⁰</code>, <code>10⁻¹</code>, <code>10⁻²</code>, <code>10⁻³</code>) con redondeo clásico (ej.: 80/81/83 → 80, 85 → 90), totalmente reversible mediante <b>↩ Restaurar Valores Originales</b> o como nueva columna.</li>
     <li><b>Pestaña Estadísticas Descriptivas:</b> Muestra recuento, faltantes, media, mediana, desviación estándar, varianza, cuartiles (Q1/Q2/Q3), mínimo, máximo, asimetría, curtosis y las 10 frecuencias principales para variables categóricas.</li>
     <li><b>Pestaña Tabla Dinámica (Pivot Table):</b> Construya tablas dinámicas estilo Excel con Filas, Columnas, Valores, 13 agregaciones (incluyendo P10/Q1/Q3/P90), porcentajes (% Total, % Fila, % Columna), Totales, Mapa de Calor condicional, copia directa a Excel, exportación <code>.xlsx/.csv</code> y el botón <b>📊 Enviar a los Gráficos</b> (con restauración del dataset original en 1 clic).</li>
 </ul>

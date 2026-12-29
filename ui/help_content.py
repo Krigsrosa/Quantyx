@@ -202,6 +202,7 @@ TOPICS = [
 <p>Rather than populating tens of thousands of graphical widget cells, Quantyx uses a customized <code>QAbstractTableModel</code>:</p>
 <ul>
     <li><b>On-Demand Cell Rendering:</b> Only cells currently visible on screen are rendered, allowing frictionless navigation through 500,000+ rows.</li>
+    <li><b>One-Click Column Rounding (10³ to 10⁻³):</b> Click any numeric column header (or right-click any cell in the column) to round all values to the nearest power of 10 (<code>10³</code>, <code>10²</code>, <code>10¹</code>, <code>10⁰</code>, <code>10⁻¹</code>, <code>10⁻²</code>, <code>10⁻³</code>) using classic industrial Half-Away-From-Zero rounding (e.g., 80/81/83 → 80, 85 → 90). Fully reversible via <b>↩ Restore Original Values</b> or create a separate rounded column.</li>
     <li><b>Interactive Pivot Table Tab:</b> Build Excel-style Pivot Tables directly in the <b>Pivot Table</b> tab with Rows, Columns, Values, 13 aggregations (including P10/Q1/Q3/P90), % normalization (% of Total, % of Row, % of Column), Totals (Margins), conditional heatmap coloring, Clipboard copy (TSV for Excel), <code>.xlsx/.csv</code> export, and one-click <b>📊 Send Pivot to Plots</b> (with <b>↩ Restore Original Dataset</b>).</li>
     <li><b>4-Decimal Formatting:</b> Floating-point numbers are automatically formatted to 4 decimals (e.g. <code>12.3456</code>) for clean numerical comparison.</li>
     <li><b>NaN Clean Display:</b> Missing values are displayed cleanly as blank cells.</li>

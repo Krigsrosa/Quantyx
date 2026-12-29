@@ -76,20 +76,38 @@ def test_calculated_column_dialog_and_mainwindow_integration(qapp, main_window):
 def test_pivot_widget_send_to_plots_and_restore(qapp, main_window):
     w = main_window
     orig_rows = len(w.data_manager.df)
+    w.toggle_pivot_mode()
+    assert w.central_stack.currentWidget() is w.pivot_table_widget
     pt = w.pivot_table_widget
 
-    pt.list_rows.addItem("grp")
-    pt.list_vals.addItem("y")
-    pt.recompute()
+    # Initially empty -> shows guided empty state (page 0)
+    assert pt.right_stack.currentIndex() == 0
+
+    # Auto-suggest builds a valid pivot immediately -> switches to table (page 1)
+    pt.auto_suggest_pivot()
+    assert pt._last_result is not None
+    assert pt.right_stack.currentIndex() == 1
+
+    # Clear and build specific pivot using add_field (chips with X)
+    pt.clear_fields()
+    assert pt.right_stack.currentIndex() == 0
+    pt.list_rows.add_field("grp")
+    pt.list_vals.add_field("y")
     assert pt._last_result is not None
     assert pt.table.model() is not None
     assert len(pt._last_result.flat_df) == 3
+
+    # Remove field via chip helper
+    pt.list_vals.remove_field("y")
+    assert pt.list_vals.field_names() == []
+    pt.list_vals.add_field("y")
 
     # Send pivot result to active plots
     pt._on_send_to_plots()
     qapp.processEvents()
     assert w.data_manager.is_pivot_active is True
     assert len(w.data_manager.df) == 3
+    assert w.central_stack.currentIndex() == 0
     assert w.tab_widget.currentIndex() == 0
     assert not w.btn_restore_dataset.isHidden()
 
